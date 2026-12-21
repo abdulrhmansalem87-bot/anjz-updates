@@ -1,0 +1,500 @@
+# ============================================================================
+#  anjz-build — بناء ورفع نسخة أنجز من جوه GitHub Actions
+#  مكانه: .github/workflows/build.yml في ريبو abdulrhmansalem87-bot/anjz-updates
+#  التشغيل: Actions → anjz-build → Run workflow (build + tag)
+#
+#  ليه هنا مش في ريبو المصدر؟ لأن GITHUB_TOKEN بيقدر يكتب بس في الريبو اللي
+#  الـworkflow شغال جواه. فبنقرا المصدر (عام) من هنا ونرفع الأصل هنا.
+#
+#  البوابات (أي واحدة تفشل = مفيش رفع):
+#   1) الملفات المطلوبة موجودة في المصدر  2) guardrail-test.js عدّى
+#   3) نسخة واحدة بس Setup.exe  4) الأصل المرفوع اتنزّل من الرابط العام وبصمته مطابقة
+#   5) الريلز Latest بيشاور على التاج الصح
+#
+#  البيان (version.json) مش بيتكتب هنا افتراضيًا: توقيعه لازم يكون بمفتاح
+#  خاص بره GitHub. الخطوة بتتكتب بأمر واحد من جهازك:
+#    node publish.mjs publish --build 172 --tag v1.9.0 --exe ANJZ-172-Setup.exe \
+#         --sha256 <البصمة من ملخص التشغيل> --skip-upload --key ~/.anjz/anjz-signing.key
+# ============================================================================
+name: anjz-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "رقم البناء (172)"
+        required: true
+      tag:
+        description: "تاج الإصدار (v1.9.0)"
+        required: true
+      source_ref:
+        description: "فرع/التزام المصدر"
+        default: main
+      sign_manifest:
+        description: "اكتب البيان من هنا (مش مستحسن — بيحط مفتاح التوقيع في secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anjz-build-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: abdulrhmansalem87-bot/anjz
+  TARGET_REPO: abdulrhmansalem87-bot/anjz-updates
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: 01 checkout المصدر
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ inputs.source_ref }}
+          path: src
+
+      - name: 02 بوابة الملفات (fail closed)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $need = @('src/package.json','src/main.js','src/preload.js','src/src/index.html','src/guardrail-test.js')
+          $miss = @(); foreach ($f in $need) { if (-not (Test-Path $f)) { $miss += $f } }
+          if ($miss.Count -gt 0) { "::error::ناقص في ريبو المصدر: $($miss -join ', ')"; exit 1 }
+          $pj = Get-Content 'src/package.json' -Raw | ConvertFrom-Json
+          if (-not $pj.scripts.'dist:win') { "::error::package.json مفيهوش سكربت dist:win"; exit 1 }
+          "المصدر جاهز: build=$($pj.build.productName) v$($pj.version)"
+
+      - name: 03 node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 04 تبعيات
+        working-directory: src
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { npm ci --no-audit --no-fund } else { npm install --no-audit --no-fund }
+          if ($LASTEXITCODE -ne 0) { "::error::فشل تثبيت التبعيات"; exit 1 }
+
+      - name: 05 بوابة guardrail-test.js
+        working-directory: src
+        shell: pwsh
+        run: |
+          node guardrail-test.js
+          if ($LASTEXITCODE -ne 0) { "::error::guardrail-test.js فشل — مفيش رفع"; exit 1 }
+
+      - name: 06 بناء الإنستولر
+        working-directory: src
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run dist:win
+          if ($LASTEXITCODE -ne 0) { "::error::فشل البناء"; exit 1 }
+
+      - name: 07 نسخة واحدة + البصمة
+        id: art
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exes = @(Get-ChildItem -Path src -Recurse -Filter '*Setup.exe' -File | Where-Object { $_.FullName -notmatch 'unpacked' })
+          if ($exes.Count -ne 1) { "::error::لازم Setup.exe واحد بس، لقيت $($exes.Count)"; exit 1 }
+          $e = $exes[0]
+          $sha = (Get-FileHash $e.FullName -Algorithm SHA256).Hash.ToLower()
+          "EXE_NAME=$($e.Name)"        | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_PATH=$($e.FullName)"    | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SHA256=$sha"            | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SIZE=$($e.Length)"      | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "الملف: $($e.Name) · $([math]::Round($e.Length/1MB,1)) ميجا · sha256 $sha"
+          "### $($e.Name)`n``````nsha256: $sha`nsize: $($e.Length)`n``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: 08 إنشاء/إعادة استخدام الريلز
+        id: rel
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $h = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'anjz-build' }
+          $api = "https://api.github.com/repos/$env:TARGET_REPO"
+          $tag = "${{ inputs.tag }}"
+          $rel = $null
+          try { $rel = Invoke-RestMethod "$api/releases/tags/$tag" -Headers $h } catch { $rel = $null }
+          if (-not $rel) {
+            $body = @{ tag_name = $tag; name = "ANJZ ${{ inputs.build }}"; body = "ANJZ build ${{ inputs.build }}"; draft = $false; prerelease = $false; make_latest = 'true' } | ConvertTo-Json
+            $rel = Invoke-RestMethod -Method Post "$api/releases" -Headers $h -Body $body -ContentType 'application/json'
+            "اتعمل ريلز جديد: $tag"
+          } else { "الريلز موجود: $tag (id $($rel.id))" }
+          $upload = ($rel.upload_url -replace '\{.*\}','') + "?name=" + [uri]::EscapeDataString($env:EXE_NAME)
+          "UPLOAD_URL=$upload" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "REL_ID=$($rel.id)"  | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: 09 رفع الأصل
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -sS --fail-with-body -X POST `
+            -H "Authorization: Bearer $env:GH_TOKEN" `
+            -H "Content-Type: application/octet-stream" `
+            --data-binary "@$env:EXE_PATH" "$env:UPLOAD_URL"
+          if ($LASTEXITCODE -ne 0) { "::error::فشل رفع الأصل"; exit 1 }
+
+      - name: 10 تحقق من الرابط العام + Latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+#  anjz-build — بناء ورفع نسخة أنجز من جوه GitHub Actions
+#  مكانه: .github/workflows/build.yml في ريبو abdulrhmansalem87-bot/anjz-updates
+#  التشغيل: Actions → anjz-build → Run workflow (build + tag)
+#
+#  ليه هنا مش في ريبو المصدر؟ لأن GITHUB_TOKEN بيقدر يكتب بس في الريبو اللي
+#  الـworkflow شغال جواه. فبنقرا المصدر (عام) من هنا ونرفع الأصل هنا.
+#
+#  البوابات (أي واحدة تفشل = مفيش رفع):
+#   1) الملفات المطلوبة موجودة في المصدر  2) guardrail-test.js عدّى
+#   3) نسخة واحدة بس Setup.exe  4) الأصل المرفوع اتنزّل من الرابط العام وبصمته مطابقة
+#   5) الريلز Latest بيشاور على التاج الصح
+#
+#  البيان (version.json) مش بيتكتب هنا افتراضيًا: توقيعه لازم يكون بمفتاح
+#  خاص بره GitHub. الخطوة بتتكتب بأمر واحد من جهازك:
+#    node publish.mjs publish --build 172 --tag v1.9.0 --exe ANJZ-172-Setup.exe \
+#         --sha256 <البصمة من ملخص التشغيل> --skip-upload --key ~/.anjz/anjz-signing.key
+# ============================================================================
+name: anjz-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "رقم البناء (172)"
+        required: true
+      tag:
+        description: "تاج الإصدار (v1.9.0)"
+        required: true
+      source_ref:
+        description: "فرع/التزام المصدر"
+        default: main
+      sign_manifest:
+        description: "اكتب البيان من هنا (مش مستحسن — بيحط مفتاح التوقيع في secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anjz-build-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: abdulrhmansalem87-bot/anjz
+  TARGET_REPO: abdulrhmansalem87-bot/anjz-updates
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: 01 checkout المصدر
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ inputs.source_ref }}
+          path: src
+
+      - name: 02 بوابة الملفات (fail closed)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $need = @('src/package.json','src/main.js','src/preload.js','src/src/index.html','src/guardrail-test.js')
+          $miss = @(); foreach ($f in $need) { if (-not (Test-Path $f)) { $miss += $f } }
+          if ($miss.Count -gt 0) { "::error::ناقص في ريبو المصدر: $($miss -join ', ')"; exit 1 }
+          $pj = Get-Content 'src/package.json' -Raw | ConvertFrom-Json
+          if (-not $pj.scripts.'dist:win') { "::error::package.json مفيهوش سكربت dist:win"; exit 1 }
+          "المصدر جاهز: build=$($pj.build.productName) v$($pj.version)"
+
+      - name: 03 node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 04 تبعيات
+        working-directory: src
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { npm ci --no-audit --no-fund } else { npm install --no-audit --no-fund }
+          if ($LASTEXITCODE -ne 0) { "::error::فشل تثبيت التبعيات"; exit 1 }
+
+      - name: 05 بوابة guardrail-test.js
+        working-directory: src
+        shell: pwsh
+        run: |
+          node guardrail-test.js
+          if ($LASTEXITCODE -ne 0) { "::error::guardrail-test.js فشل — مفيش رفع"; exit 1 }
+
+      - name: 06 بناء الإنستولر
+        working-directory: src
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run dist:win
+          if ($LASTEXITCODE -ne 0) { "::error::فشل البناء"; exit 1 }
+
+      - name: 07 نسخة واحدة + البصمة
+        id: art
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exes = @(Get-ChildItem -Path src -Recurse -Filter '*Setup.exe' -File | Where-Object { $_.FullName -notmatch 'unpacked' })
+          if ($exes.Count -ne 1) { "::error::لازم Setup.exe واحد بس، لقيت $($exes.Count)"; exit 1 }
+          $e = $exes[0]
+          $sha = (Get-FileHash $e.FullName -Algorithm SHA256).Hash.ToLower()
+          "EXE_NAME=$($e.Name)"        | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_PATH=$($e.FullName)"    | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SHA256=$sha"            | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SIZE=$($e.Length)"      | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "الملف: $($e.Name) · $([math]::Round($e.Length/1MB,1)) ميجا · sha256 $sha"
+          "### $($e.Name)`n'''nsha256: $sha`nsize: $($e.Length)`n'''" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: 08 إنشاء/إعادة استخدام الريلز
+        id: rel
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $h = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'anjz-build' }
+          $api = "https://api.github.com/repos/$env:TARGET_REPO"
+          $tag = "${{ inputs.tag }}"
+          $rel = $null
+          try { $rel = Invoke-RestMethod "$api/releases/tags/$tag" -Headers $h } catch { $rel = $null }
+          if (-not $rel) {
+            $body = @{ tag_name = $tag; name = "ANJZ ${{ inputs.build }}"; body = "ANJZ build ${{ inputs.build }}"; draft = $false; prerelease = $false; make_latest = 'true' } | ConvertTo-Json
+            $rel = Invoke-RestMethod -Method Post "$api/releases" -Headers $h -Body $body -ContentType 'application/json'
+            "اتعمل ريلز جديد: $tag"
+          } else { "الريلز موجود: $tag (id $($rel.id))" }
+          $upload = ($rel.upload_url -replace '\{.*\}','') + "?name=" + [uri]::EscapeDataString($env:EXE_NAME)
+          "UPLOAD_URL=$upload" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "REL_ID=$($rel.id)"  | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: 09 رفع الأصل
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -sS --fail-with-body -X POST `
+            -H "Authorization: Bearer $env:GH_TOKEN" `
+            -H "Content-Type: application/octet-stream" `
+            --data-binary "@$env:EXE_PATH" "$env:UPLOAD_URL"
+          if ($LASTEXITCODE -ne 0) { "::error::فشل رفع الأصل"; exit 1 }
+
+      - name: 10 تحقق من الرابط العام + Latest
+#  anjz-build — بناء ورفع نسخة أنجز من جوه GitHub Actions
+#  مكانه: .github/workflows/build.yml في ريبو abdulrhmansalem87-bot/anjz-updates
+#  التشغيل: Actions → anjz-build → Run workflow (build + tag)
+#
+#  ليه هنا مش في ريبو المصدر؟ لأن GITHUB_TOKEN بيقدر يكتب بس في الريبو اللي
+#  الـworkflow شغال جواه. فبنقرا المصدر (عام) من هنا ونرفع الأصل هنا.
+#
+#  البوابات (أي واحدة تفشل = مفيش رفع):
+#   1) الملفات المطلوبة موجودة في المصدر  2) guardrail-test.js عدّى
+#   3) نسخة واحدة بس Setup.exe  4) الأصل المرفوع اتنزّل من الرابط العام وبصمته مطابقة
+#   5) الريلز Latest بيشاور على التاج الصح
+#
+#  البيان (version.json) مش بيتكتب هنا افتراضيًا: توقيعه لازم يكون بمفتاح
+#  خاص بره GitHub. الخطوة بتتكتب بأمر واحد من جهازك:
+#    node publish.mjs publish --build 172 --tag v1.9.0 --exe ANJZ-172-Setup.exe \
+#         --sha256 <البصمة من ملخص التشغيل> --skip-upload --key ~/.anjz/anjz-signing.key
+# ============================================================================
+name: anjz-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "رقم البناء (172)"
+        required: true
+      tag:
+        description: "تاج الإصدار (v1.9.0)"
+        required: true
+      source_ref:
+        description: "فرع/التزام المصدر"
+        default: main
+      sign_manifest:
+        description: "اكتب البيان من هنا (مش مستحسن — بيحط مفتاح التوقيع في secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anjz-build-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: abdulrhmansalem87-bot/anjz
+  TARGET_REPO: abdulrhmansalem87-bot/anjz-updates
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: 01 checkout المصدر
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ inputs.source_ref }}
+          path: src
+
+      - name: 02 بوابة الملفات (fail closed)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $need = @('src/package.json','src/main.js','src/preload.js','src/src/index.html','src/guardrail-test.js')
+          $miss = @(); foreach ($f in $need) { if (-not (Test-Path $f)) { $miss += $f } }
+          if ($miss.Count -gt 0) { "::error::ناقص في ريبو المصدر: $($miss -join ', ')"; exit 1 }
+          $pj = Get-Content 'src/package.json' -Raw | ConvertFrom-Json
+          if (-not $pj.scripts.'dist:win') { "::error::package.json مفيهوش سكربت dist:win"; exit 1 }
+          "المصدر جاهز: build=$($pj.build.productName) v$($pj.version)"
+
+      - name: 03 node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 04 تبعيات
+        working-directory: src
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { npm ci --no-audit --no-fund } else { npm install --no-audit --no-fund }
+          if ($LASTEXITCODE -ne 0) { "::error::فشل تثبيت التبعيات"; exit 1 }
+
+      - name: 05 بوابة guardrail-test.js
+        working-directory: src
+        shell: pwsh
+        run: |
+          node guardrail-test.js
+          if ($LASTEXITCODE -ne 0) { "::error::guardrail-test.js فشل — مفيش رفع"; exit 1 }
+
+      - name: 06 بناء الإنستولر
+        working-directory: src
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run dist:win
+          if ($LASTEXITCODE -ne 0) { "::error::فشل البناء"; exit 1 }
+
+      - name: 07 نسخة واحدة + البصمة
+        id: art
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exes = @(Get-ChildItem -Path src -Recurse -Filter '*Setup.exe' -File | Where-Object { $_.FullName -notmatch 'unpacked' })
+          if ($exes.Count -ne 1) { "::error::لازم Setup.exe واحد بس، لقيت $($exes.Count)"; exit 1 }
+          $e = $exes[0]
+          $sha = (Get-FileHash $e.FullName -Algorithm SHA256).Hash.ToLower()
+          "EXE_NAME=$($e.Name)"        | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_PATH=$($e.FullName)"    | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SHA256=$sha"            | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "EXE_SIZE=$($e.Length)"      | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "الملف: $($e.Name) · $([math]::Round($e.Length/1MB,1)) ميجا · sha256 $sha"
+          "### $($e.Name)`n'''nsha256: $sha`nsize: $($e.Length)`n'''" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: 08 إنشاء/إعادة استخدام الريلز
+        id: rel
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $h = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'anjz-build' }
+          $api = "https://api.github.com/repos/$env:TARGET_REPO"
+          $tag = "${{ inputs.tag }}"
+          $rel = $null
+          try { $rel = Invoke-RestMethod "$api/releases/tags/$tag" -Headers $h } catch { $rel = $null }
+          if (-not $rel) {
+            $body = @{ tag_name = $tag; name = "ANJZ ${{ inputs.build }}"; body = "ANJZ build ${{ inputs.build }}"; draft = $false; prerelease = $false; make_latest = 'true' } | ConvertTo-Json
+            $rel = Invoke-RestMethod -Method Post "$api/releases" -Headers $h -Body $body -ContentType 'application/json'
+            "اتعمل ريلز جديد: $tag"
+          } else { "الريلز موجود: $tag (id $($rel.id))" }
+          $upload = ($rel.upload_url -replace '\{.*\}','') + "?name=" + [uri]::EscapeDataString($env:EXE_NAME)
+          "UPLOAD_URL=$upload" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "REL_ID=$($rel.id)"  | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: 09 رفع الأصل
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -sS --fail-with-body -X POST `
+            -H "Authorization: Bearer $env:GH_TOKEN" `
+            -H "Content-Type: application/octet-stream" `
+            --data-binary "@$env:EXE_PATH" "$env:UPLOAD_URL"
+          if ($LASTEXITCODE -ne 0) { "::error::فشل رفع الأصل"; exit 1 }
+
+      - name: 10 تحقق من الرابط العام + Latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $h = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'anjz-build' }
+          $api = "https://api.github.com/repos/$env:TARGET_REPO"
+          $rel = Invoke-RestMethod "$api/releases/$env:REL_ID" -Headers $h
+          $a = $rel.assets | Where-Object { $_.name -eq $env:EXE_NAME } | Select-Object -First 1
+          if (-not $a) { "::error::الأصل مش موجود على الريلز بعد الرفع"; exit 1 }
+          if ([int64]$a.size -ne [int64]$env:EXE_SIZE) { "::error::حجم الأصل على GitHub $($a.size) مش $env:EXE_SIZE"; exit 1 }
+          $tmp = Join-Path $env:RUNNER_TEMP 'verify.exe'
+          Invoke-WebRequest -Uri $a.browser_download_url -OutFile $tmp -UseBasicParsing
+          $sha = (Get-FileHash $tmp -Algorithm SHA256).Hash.ToLower()
+          if ($sha -ne $env:EXE_SHA256) { "::error::sha256 المنزّل من الرابط العام مختلف"; exit 1 }
+          Remove-Item $tmp -Force
+          "الرابط العام اتحقق: $($a.browser_download_url)"
+          "PUBLIC_URL=$($a.browser_download_url)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $latest = Invoke-RestMethod "$api/releases/latest" -Headers $h
+          if ($latest.tag_name -ne "${{ inputs.tag }}") { "::error::Latest بيشاور على $($latest.tag_name) مش ${{ inputs.tag }}"; exit 1 }
+          "Latest = $($latest.tag_name)"
+
+      - name: 11 ملخص
+        shell: pwsh
+        run: |
+          @"
+          ### ANJZ ${{ inputs.build }} جاهز كأصل واحد
+          - الأصل: '$env:EXE_NAME' ($([math]::Round([int64]$env:EXE_SIZE/1MB,1)) ميجا)
+          - sha256: '$env:EXE_SHA256'
+          - التاج: '${{ inputs.tag }}' · Latest ✔
+          - الرابط: $env:PUBLIC_URL
+
+          **الخطوة اللي بعدها (على جهازك، المفتاح بره GitHub):**
+          '`
+          node publish.mjs publish --build ${{ inputs.build }} --tag ${{ inputs.tag }} --exe $env:EXE_NAME --sha256 $env:EXE_SHA256 --skip-upload --key ~/.anjz/anjz-signing.key
+          '`
+          "@ | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: 12 (اختياري) كتابة البيان من هنا
+        if: ${{ inputs.sign_manifest }}
+        shell: pwsh
+        env:
+          ANJZ_SIGNING_KEY: ${{ secrets.ANJZ_SIGNING_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:ANJZ_SIGNING_KEY) { "::error::secret ANJZ_SIGNING_KEY مش موجود"; exit 1 }
+          "::warning::المفتاح الخاص دخل GitHub — التوقيع بقى مش بيحمي من سيطرة على الحساب. استخدمه للطوارئ بس."
+          $key = Join-Path $env:RUNNER_TEMP 'sign.key'
+          [IO.File]::WriteAllText($key, $env:ANJZ_SIGNING_KEY)
+          node publish.mjs publish --build "${{ inputs.build }}" --tag "${{ inputs.tag }}" --exe "$env:EXE_PATH" --sha256 "$env:EXE_SHA256" --skip-upload --key $key
+          if ($LASTEXITCODE -ne 0) { "::error::فشل توقيع البيان"; exit 1 }
