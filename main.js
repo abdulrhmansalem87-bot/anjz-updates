@@ -933,7 +933,12 @@ function createWindow() {
 
   applyTheme();
 
-  win.loadFile(path.join(__dirname, "src", "index.html"));
+  {
+    const pageInSrc = path.join(__dirname, "src", "index.html");
+    const pageAtRoot = path.join(__dirname, "index.html");
+    const page = fs.existsSync(pageInSrc) ? pageInSrc : pageAtRoot;
+    win.loadFile(page);
+  }
 
   /* ---------- بوابة MCP: قراءة بس، محلية، بمفتاح لكل تشغيل ---------- */
   startMcpGateway();
@@ -1861,8 +1866,8 @@ ipcMain.handle("mcp:connect", async () => {
 /* ---------- تشخيص القراءة: بيحفظ الدليل لوحده لما القراءة تفشل ---------- */
 async function saveDiagNow(reason) {
   try {
-    const wt = waTabOf();
-    if (!wt || !wt.view || wt.view.webContents.isDestroyed()) return { ok: false, error: "مفيش واتساب مفتوح جوه أنجز" };
+    const wt = waTabOf() || workspaceTabs().find(t => t.id === activeTabId) || workspaceTabs()[0];
+    if (!wt || !wt.view || wt.view.webContents.isDestroyed()) return { ok: false, error: "مفيش تاب مفتوح جوه أنجز" };
     const wc = wt.view.webContents;
     const probe = await wc.executeJavaScript(`(function(){
       var sels = ['div[role="row"]','[data-testid="msg-container"]','.message-in','.message-out','div[data-id]','[data-pre-plain-text]'];
@@ -1985,6 +1990,19 @@ ipcMain.handle("ai:test", async (event) => {
   }
 });
 
+ipcMain.handle("fb:comments", async (event) => {
+  if (!isTrusted(event)) return { ok: false, error: "untrusted" };
+  const tabs = workspaceTabs().filter(t => {
+    try { return /(^|\.)facebook\.com$/i.test(new URL(t.view.webContents.getURL()).hostname); } catch (e) { return false; }
+  });
+  const tab = tabs.find(t => t.id === activeTabId) || tabs[0];
+  if (!tab || tab.view.webContents.isDestroyed()) return { ok: false, reason: "no-tab" };
+  try {
+    const r = await tab.view.webContents.executeJavaScript("(" + require("./lib/fbcomments").fbReadFn.toString() + ")()", true);
+    return r;
+  } catch (e) { return { ok: false, reason: "error", error: String((e && e.message) || e) }; }
+});
+
 ipcMain.handle("page:text", async (event) => {
   if (!isTrusted(event)) return { ok: false, error: "untrusted" };
   const tab = workspaceTabs().find(t => t.id === activeTabId) || workspaceTabs()[0];
@@ -2046,7 +2064,7 @@ async function startMcpGateway() {
 }
 
 /* ---------- التحديث التلقائي ---------- */
-const BUILD = 162;
+const BUILD = 163;
 const LOCAL_REV = 1;   /* يزيد بس عند تصليح تحت نفس رقم البناء — من غير حرق رقم جديد */
 const UPDATE_BASE = "https://raw.githubusercontent.com/abdulrhmansalem87-bot/anjz-updates/main/";
 const UPDATE_NAMES = ["main.js", "preload.js", "index.html"];
@@ -6126,15 +6144,7 @@ const LINK_PROVIDERS = {
     scope: "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/drive.file",
     shape: "google"
   },
-  meta: {
-    name: "فيسبوك",
-    appId: "",
-    clientToken: "",
-    codeUrl: "https://graph.facebook.com/v19.0/device/login",
-    tokenUrl: "https://graph.facebook.com/v19.0/device/login_status",
-    scope: "public_profile,pages_show_list,pages_read_engagement",
-    shape: "meta"
-  }
+  /* مسار ميتا بالتوكن اتشال بقرار صاحب المشروع: تعليقات فيسبوك بتتقرا وتترد من المتصفح المحلي، مش بـ Graph API. */
 };
 function linkStore() {
   const c = readCfg();
