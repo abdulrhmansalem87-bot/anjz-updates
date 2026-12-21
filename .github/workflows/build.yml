@@ -222,8 +222,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path $d | Out-Null
           Set-Location $d
           npm init -y | Out-Null
-          npm i electron@latest --no-audit --no-fund --silent 2>&1 | Out-Null
-          if (-not (Test-Path '.\node_modules\.bin\electron.cmd')) { Write-Host "::error::electron مش متثبت"; exit 1 }
+          npm i electron@latest --no-audit --no-fund 2>&1 | Out-File npm.log -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { Get-Content npm.log -Tail 25; Write-Host "::error::npm install electron فشل"; exit 1 }
+          $exe = Join-Path $d 'node_modules\electron\dist\electron.exe'
+          if (-not (Test-Path $exe)) { node .\node_modules\electron\install.js; Start-Sleep -Seconds 3 }
+          if (-not (Test-Path $exe)) { Get-Content npm.log -Tail 25; Write-Host "::error::بناري electron مش موجود بعد التثبيت"; exit 1 }
+          Write-Host ("electron.exe: " + (Get-Item $exe).Length + " bytes")
           $main = @'
           const { app, safeStorage } = require("electron");
           const fs = require("fs"), path = require("path");
@@ -242,7 +246,7 @@ jobs:
           });
           '@
           Set-Content -Path main.js -Value $main -Encoding utf8
-          $p = Start-Process -FilePath '.\node_modules\.bin\electron.cmd' -ArgumentList '.' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru -NoNewWindow
+          $p = Start-Process -FilePath $exe -ArgumentList '.' -WorkingDirectory $d -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru -NoNewWindow
           if (-not $p.WaitForExit(180000)) { try { $p.Kill($true) } catch {}; Write-Host 'electron ما خرجش في 3 دقايق' }
           Write-Host '--- out ---'; Get-Content out.txt -ErrorAction SilentlyContinue
           Write-Host '--- err ---'; Get-Content err.txt -ErrorAction SilentlyContinue | Select-Object -First 20
