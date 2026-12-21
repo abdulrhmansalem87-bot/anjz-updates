@@ -1,46 +1,46 @@
 {
- "version": 175,
+ "version": 176,
  "rev": 0,
  "installer": {
-  "name": "ANJZ-175-Setup.exe",
-  "size": 109515609,
-  "md5": "d6dd6d1145921e782eef3f2ee9119cb5",
-  "sha256": "007b3f69f9b8886817ac164bacd55a16b60f0413429668fadc7de9bc0b375ed3",
+  "name": "ANJZ-176-Setup.exe",
+  "size": 109515782,
+  "md5": "b10e34d8c6e1224ebb6b1d9f679b6c58",
+  "sha256": "2caf852a3c09802d93a7e863c0e43dc6a94c4a98bb7858e82c46e27d5d8bb216",
   "parts": [
    {
-    "name": "ANJZ-175-0.2.zip",
+    "name": "ANJZ-176-0.2.zip",
     "size": 25165824,
-    "md5": "7d1fa3be46bb6d356dd95febb5aa71a6",
-    "sha256": "44d10210b49686434935d3a908f2344b7b9018dc190cc7260868a9272b12af23",
-    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.4/ANJZ-175-0.2.zip"
+    "md5": "71d4c7f6e77d0d54954dfbc5013486db",
+    "sha256": "1c44f2c35c085055887d3181f858944c7f124c34f2a0f207f6330f96257125d6",
+    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.5/ANJZ-176-0.2.zip"
    },
    {
-    "name": "ANJZ-175-1.2.zip",
+    "name": "ANJZ-176-1.2.zip",
     "size": 25165824,
-    "md5": "b6115ef3f54cbc929ba0b5ad3458c24b",
-    "sha256": "355317fe1081f88b2deb72ae2a5d34cf8a75fa67c6c861634cafebd82fafb015",
-    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.4/ANJZ-175-1.2.zip"
+    "md5": "fe46500236d75f709ce0b4e03a45bc13",
+    "sha256": "243595915242a3a479a2af7d9f98edd2e4793be58a8655bd232b0ea4974dd0e5",
+    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.5/ANJZ-176-1.2.zip"
    },
    {
-    "name": "ANJZ-175-2.2.zip",
+    "name": "ANJZ-176-2.2.zip",
     "size": 25165824,
-    "md5": "b023417c55d985bf598cb9d38f47ff05",
-    "sha256": "9176bdc85dc65f36666171b9cc1e09e8e3fb683ee0f7a497b5e8d4cac2a48c21",
-    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.4/ANJZ-175-2.2.zip"
+    "md5": "802a12907358d2089f7b08c83e23e7f2",
+    "sha256": "e81ca007a06101fa2b2f413eacb90150c673423b6a7b31ff839eca9d792d2720",
+    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.5/ANJZ-176-2.2.zip"
    },
    {
-    "name": "ANJZ-175-3.2.zip",
+    "name": "ANJZ-176-3.2.zip",
     "size": 25165824,
-    "md5": "d82796673d9b1ece4935e4a9b3daf918",
-    "sha256": "46e0f4056eb088c8be032a5689a290f22679fd1f3442d7eee4d4b9c21f577e99",
-    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.4/ANJZ-175-3.2.zip"
+    "md5": "aee57b218f7168999924fa96eff7f7a3",
+    "sha256": "2952bd57391915b0eb7bed7a56cec12624fdd099b801e0941d30eea2ff1ac224",
+    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.5/ANJZ-176-3.2.zip"
    },
    {
-    "name": "ANJZ-175-4.2.zip",
-    "size": 8852313,
-    "md5": "f2f500b7238a4c366d5ef03db736ccd5",
-    "sha256": "b6851c1fed4bd1293e2ae9e1414201c7935a9246d3db34fa8e18618b6521271c",
-    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.4/ANJZ-175-4.2.zip"
+    "name": "ANJZ-176-4.2.zip",
+    "size": 8852486,
+    "md5": "1e3c4cfe1e95ac4be328d2b94756ca37",
+    "sha256": "5a8fc89a226e0555d4a20afb28d0c8ba64978142fad45f282d3bcc4acfe7cd18",
+    "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.5/ANJZ-176-4.2.zip"
    }
   ]
  }
