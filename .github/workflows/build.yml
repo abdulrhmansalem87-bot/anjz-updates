@@ -198,3 +198,49 @@ jobs:
           [IO.File]::WriteAllText($key, $env:ANJZ_SIGNING_KEY)
           node publish.mjs publish --build "${{ inputs.build }}" --tag "${{ inputs.tag }}" --exe "$env:EXE_PATH" --sha256 "$env:EXE_SHA256" --skip-upload --key $key
           if ($LASTEXITCODE -ne 0) { "::error::فشل توقيع البيان"; exit 1 }
+
+  # ==========================================================================
+  #  keyprobe — إجابة السؤال المفتوح: مفتاح Gemini على ويندوز بيتخزن مشفّر ولا نص؟
+  #  بيشغّل Electron حقيقي على ويندوز ويسأل safeStorage بنفسه. مفيش اعتماد على
+  #  أي مصدر أو توكن. لو encryption مش متاح أو encrypt رمى استثناء، السطر بيبان
+  #  في ملخص التشغيل وده معناه إن التطبيق لازم يرفض الكتابة (زي ما هو متطبق في 172).
+  # ==========================================================================
+  keyprobe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: 01 node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 02 safeStorage على ويندوز
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $d = Join-Path $env:RUNNER_TEMP 'probe'
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          Set-Location $d
+          npm init -y | Out-Null
+          npm i electron@latest --no-audit --no-fund --silent | Out-Null
+          $main = @'
+          const { app, safeStorage } = require("electron");
+          app.whenReady().then(() => {
+            const o = {};
+            try { o.available = safeStorage.isEncryptionAvailable(); } catch (e) { o.available = "throw:" + e.message; }
+            let b64 = "";
+            try { b64 = safeStorage.encryptString("TEST-KEY-1234").toString("base64"); o.encBytes = b64.length; } catch (e) { o.encErr = String(e && e.message); }
+            try { o.roundTrip = safeStorage.decryptString(Buffer.from(b64, "base64")) === "TEST-KEY-1234"; } catch (e) { o.decErr = String(e && e.message); }
+            o.platform = process.platform;
+            o.electron = process.versions.electron;
+            console.log("PROBE " + JSON.stringify(o));
+            app.quit();
+          });
+          '@
+          Set-Content -Path main.js -Value $main -Encoding utf8
+          $out = & .\node_modules\.bin\electron.cmd . 2>&1 | Out-String
+          Write-Host $out
+          $line = ($out -split [Environment]::NewLine | Where-Object { $_ -match 'PROBE' } | Select-Object -First 1)
+          if (-not $line) { Write-Host "::error::Electron ما رجّعش نتيجة safeStorage"; exit 1 }
+          Write-Host $line
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("- " + $line)
