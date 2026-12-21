@@ -52,6 +52,31 @@ input,textarea{font-family:inherit}
 /* ---------- home ---------- */
 #home{flex:1;display:flex;flex-direction:column;min-height:0}
 .top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.shell{display:grid;grid-template-columns:212px minmax(0,1fr) 330px;direction:ltr;height:100vh;overflow:hidden}
+.stage{overflow:auto;min-height:0}
+.assist{overflow:auto;min-height:0}
+.shell>*{direction:rtl}
+.side{background:var(--panel);border-inline-end:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.side .logo{font-weight:800;font-size:19px;color:var(--acc);margin:2px 8px 16px;letter-spacing:.5px}
+.side .nav{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;color:var(--dim);font-size:13px;cursor:pointer;border:0;background:none;width:100%;text-align:start;font-family:inherit}
+.side .nav:hover{background:var(--panel2);color:var(--txt)}
+.side .nav.on{background:var(--panel2);color:var(--acc)}
+.side .nav[disabled]{opacity:.45;cursor:default}
+.assist{background:var(--panel);border-inline-start:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.assist .who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.assist .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.assist .dot.on{background:var(--ok)}
+.assist .ava{width:82px;height:82px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:32px;margin:4px auto}
+.assist h3{margin:0;font-size:15px;text-align:center}
+.assist p.hint{margin:0;font-size:12.5px;color:var(--dim);text-align:center;line-height:1.7}
+.assist .q{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.assist .q button{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);border-radius:10px;padding:10px 6px;font-size:12px;cursor:pointer;font-family:inherit}
+.assist .q button:hover{border-color:var(--acc)}
+.assist .q button[disabled]{opacity:.45;cursor:default}
+.assist .say{margin-top:auto;display:flex;gap:8px}
+.assist .say input{flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:12.5px;font-family:inherit}
+.assist .tiny{font-size:11.5px;color:var(--dim);line-height:1.6}
+.assist .out{font-size:12px;color:var(--dim);line-height:1.7;max-height:180px;overflow:auto}
 .cloudst{font-size:12px;color:var(--dim);white-space:nowrap;padding:0 2px}
 .cloudst.on{color:var(--ok)}
 .cloudst.off{color:var(--dim)}
@@ -105,6 +130,8 @@ input,textarea{font-family:inherit}
 .sheet-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .sheet-head b{font-size:15px}
 .sheet-head .x{margin-inline-start:auto;background:none;border:0;color:var(--dim);font-size:20px}
+.fld-sel{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:9px 10px;font-family:inherit;font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--dim);padding:6px 0;cursor:pointer;direction:rtl;justify-content:flex-start}
 .viewerr{position:fixed;inset-inline:14px;top:8px;z-index:60;display:flex;gap:10px;align-items:center;background:#3a1d1d;border:1px solid #7a2f2f;color:#ffd9d9;border-radius:10px;padding:10px 14px;font-size:13px}
 .viewerr.hide{display:none}
 .viewerr button{margin-inline-start:auto}
@@ -145,6 +172,17 @@ pre.diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);bor
   <section id="onb"><div class="onb-card" id="onbCard"></div></section>
 
   <section id="home" class="hide">
+   <div class="shell">
+    <aside class="side">
+      <div class="logo">ANJZ</div>
+      <button class="nav on" id="nvHome" type="button">🏠 الرئيسية</button>
+      <button class="nav" id="nvBrowse" type="button">🌐 المتصفح</button>
+      <button class="nav" id="nvSpaces" type="button" disabled title="مساحات العمل بتتفتح من جوه المتصفح — الشاشة لسه مش جاهزة">🗂 مساحات العمل</button>
+      <button class="nav" id="nvAssist" type="button">🤖 المساعد الذكي</button>
+      <button class="nav" id="nvReports" type="button" disabled title="مفيش تقارير لسه — هتظهر لما يبقى فيه بيانات حقيقية">📊 التقارير</button>
+      <button class="nav" id="nvSettings" type="button">⚙ الإعدادات</button>
+    </aside>
+    <div class="stage">
     <div class="top">
       <div class="pill" id="pill"><i></i><span id="pillTxt">بيفحص…</span></div>
       <div class="biz" id="biz"></div>
@@ -156,7 +194,7 @@ pre.diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);bor
     <div class="cards" id="cards"></div>
     <div class="cols">
       <div class="panel">
-        <h2>الطابور <em id="qCount"></em><button class="btn sm" id="qBuild" type="button" style="margin-inline-start:auto">اشتغل</button><button class="btn sm ghost" id="qDiag" type="button" title="لو القراءة مش شغالة، احفظ دليل الصفحة">حفظ التشخيص</button></h2>
+        <h2>الطابور <em id="qCount"></em><button class="btn sm" id="qBuild" type="button" style="margin-inline-start:auto">اشتغل</button><button class="btn sm ghost" id="qDiag" type="button" title="لو القراءة مش شغالة، احفظ دليل الصفحة">حفظ التشخيص</button><button class="btn sm ghost" id="qCheck" type="button" title="يتأكد إن البرنامج بيلاقي مربع الكتابة وزرار الإرسال — من غير أي إرسال">فحص آمن</button></h2>
         <div class="list" id="qList"></div>
       </div>
       <div class="panel">
@@ -164,11 +202,27 @@ pre.diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);bor
         <div class="list" id="needList"></div>
       </div>
     </div>
-    <div class="agentbar">
-      <input id="agentIn" type="text" placeholder="اكتب اللي عايزه بالمصري — «اقرا المحادثات ورد على اللي تقدر»">
-      <button id="agentGo" class="btn sm" type="button">نفّذ</button>
-    </div>
     <div class="strip"><span id="stripA">آخر فحص للاتصال —</span><span id="stripB">رسايل النهاردة —</span><span id="stripC" style="margin-inline-start:auto"></span></div>
+    </div>
+    <aside class="assist">
+      <div class="who"><span class="dot" id="asDot"></span><span id="asState">المساعد</span></div>
+      <div class="ava">🤖</div>
+      <h3>أنجز</h3>
+      <p class="hint">مرحبًا. أقدر أقرا المحادثات، أقول كل عميل عايز إيه، وأجهّز الرد من كتابك.</p>
+      <div class="q">
+        <button id="asRead" type="button">تحليل الصفحة</button>
+        <button id="asQueue" type="button">الرد على الرسائل</button>
+        <button id="asComments" type="button" disabled title="لسه مش جاهز">إدارة التعليقات</button>
+        <button id="asPost" type="button" disabled title="لسه مش جاهز">نشر منشور</button>
+      </div>
+      <div class="tiny" id="asWhy">إدارة التعليقات ونشر منشور لسه مش جاهزين — هيشتغلوا لما يبقوا حقيقيين، مش شكل.</div>
+      <div class="out" id="asOut"></div>
+      <div class="say">
+        <input id="agentIn" type="text" placeholder="اكتب اللي عايزه بالمصري…">
+        <button id="agentGo" class="btn sm" type="button">نفّذ</button>
+      </div>
+    </aside>
+   </div>
   </section>
 </div>
 
@@ -732,8 +786,8 @@ function openChats(kind){
 }
 
 /* ==================== الإعدادات (كل حاجة تانية) ==================== */
-var GEAR = ["book","chat","rules","fb","log","diag","upd"];
-var GEAR_L = { book:"كتاب الردود", chat:"المحادثة اللي قدامي", rules:"القواعد", fb:"فيسبوك", log:"سجل الرسايل", diag:"التشخيص", upd:"تحديثات" };
+var GEAR = ["assistant","book","chat","rules","fb","log","diag","upd"];
+var GEAR_L = { assistant:"المساعد الذكي", book:"كتاب الردود", chat:"المحادثة اللي قدامي", rules:"القواعد", fb:"فيسبوك", log:"سجل الرسايل", diag:"التشخيص", upd:"تحديثات" };
 function openGear(tab){
   $("gear").classList.remove("hide");
   var t=$("gearTabs"); t.innerHTML="";
@@ -747,6 +801,46 @@ function openGear(tab){
 }
 async function gearBody(k){
   var body=$("gearBody"); body.innerHTML="";
+  if(k==="assistant"){
+    var s = await B.aiGet() || {};
+    var opts=(s.providers||[]).map(function(p){ return '<option value="'+p.id+'"'+(p.id===s.provider?" selected":"")+'>'+p.name+'</option>'; }).join("");
+    var ex=s.exec||{};
+    var tv=(s.temp!=null?s.temp:0.7);
+    body.innerHTML =
+      '<div class="hint">المزوّد والمفتاح بيتحفظوا على الجهاز. المفتاح مشفّر ومش بيظهر تاني بعد الحفظ.</div>'+
+      '<div class="fld"><label>مزوّد الذكاء</label><select id="aiProv" class="fld-sel">'+opts+'</select></div>'+
+      '<div class="fld"><label>مفتاح API</label><input id="aiKey" type="password" placeholder="'+(s.hasKey?("محفوظ "+String(s.keyTail||"")):"الصق المفتاح هنا")+'"><div class="tiny">'+(s.hasKey?("محفوظ"+(s.encrypted?" ومشفّر":" — من غير تشفير على الجهاز ده")):"مفيش مفتاح لسه")+'</div></div>'+
+      '<div class="fld"><label>درجة الإبداع: <span id="aiTv">'+tv+'</span></label><input id="aiTemp" type="range" min="0" max="1" step="0.1" value="'+tv+'"></div>'+
+      '<div class="fld"><label>إعدادات التنفيذ</label>'+
+        '<label class="chk"><input type="checkbox" id="exConfirm" '+(ex.confirm?"checked":"")+'> موافقة قبل الإجراءات المهمة</label>'+
+        '<label class="chk"><input type="checkbox" id="exRead" '+(ex.read?"checked":"")+'> قراءة الرسائل والتعليقات</label>'+
+        '<label class="chk"><input type="checkbox" id="exConsult" '+(ex.consult?"checked":"")+'> إنشاء مشاورات تلقائي</label>'+
+        '<label class="chk"><input type="checkbox" id="exSmart" '+(ex.smartReplies?"checked":"")+'> الردود الذكية</label>'+
+      '</div>'+
+      '<div class="fld"><label>الذاكرة والتفضيلات</label>'+
+        '<label class="chk"><input type="checkbox" id="memCtx" '+((s.mem&&s.mem.keepContext)?"checked":"")+'> حفظ سياق الصفحة</label>'+
+        '<label class="chk"><input type="checkbox" id="memPref" '+((s.mem&&s.mem.rememberPrefs)?"checked":"")+'> تذكّر تفضيلاتي</label>'+
+        '<div class="tiny">الحد الأقصى للذاكرة: <select id="memDays" class="fld-sel" style="width:auto;display:inline-block;padding:4px 8px">'+[7,30,90].map(function(d){return '<option value="'+d+'"'+(((s.mem&&s.mem.days)||30)==d?' selected':'')+'>'+d+' يوم</option>'}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="acts"><button class="btn sm" id="aiSave" type="button">حفظ</button><button class="btn sm ghost" id="aiTestBtn" type="button">اختبار الاتصال</button></div>'+
+      '<div class="tiny" id="aiRes"></div>';
+    var tr=$("aiTemp");
+    if(tr) tr.addEventListener("input", function(){ var v=$("aiTv"); if(v) v.textContent=tr.value; });
+    $("aiSave").addEventListener("click", async function(){
+      var kk=$("aiKey").value.trim();
+      if(kk) await B.aiKey(kk);
+      await B.aiSet({ provider:$("aiProv").value, temp:Number($("aiTemp").value), exec:{ confirm:$("exConfirm").checked, read:$("exRead").checked, consult:$("exConsult").checked, smartReplies:$("exSmart").checked }, mem:{ keepContext:$("memCtx").checked, rememberPrefs:$("memPref").checked, days:Number($("memDays").value) } });
+      $("aiRes").textContent="اتحفظ.";
+      refreshCloud();
+    });
+    $("aiTestBtn").addEventListener("click", async function(){
+      var out=$("aiRes"); out.textContent="بجرّب…";
+      var r=await B.aiTest();
+      if(r && r.ok) out.textContent="اتصل: "+r.provider+" · "+(r.models||0)+" موديل متاح · "+r.ms+" مللي";
+      else out.textContent="فشل: "+((r&&r.error)||"سبب غير معروف");
+    });
+    return;
+  }
   if(k==="book"){
     var b = await call(B.replyBookGet, undefined, {}) || {};
     body.innerHTML =
@@ -948,6 +1042,19 @@ function boot(){
   $("chatsX").addEventListener("click", function(){ $("chats").classList.add("hide"); });
   $("gearBtn").addEventListener("click", function(){ openGear("book"); });
   var qb=$("qBuild"); if(qb) qb.addEventListener("click", qBuild);
+  var sc=$("qCheck");
+  if(sc) sc.addEventListener("click", async function(){
+    sc.disabled=true;
+    try{
+      var r=await B.waSelfCheck();
+      var yn=function(x){ return x ? "نعم" : "لأ"; };
+      var els=(r&&r.els)||{};
+      var line="داخل واتساب: "+yn(r&&r.login&&r.login.ok)+" · مربع الكتابة: "+yn(els.composer&&els.composer.ok)+" · زرار الإرسال: "+yn(els.send&&els.send.ok)+" · الترويسة: "+yn(els.header&&els.header.ok);
+      var why=(r&&r.error)?(" · السبب: "+r.error):"";
+      $("qList").innerHTML='<div class="empty">فحص آمن — مفيش أي إرسال. '+line+why+'</div>';
+    }catch(e){ toast("مقدرتش أفحص دلوقتي.","bad"); }
+    sc.disabled=false;
+  });
   var dg=$("qDiag");
   if(dg) dg.addEventListener("click", async function(){
     dg.disabled=true;
@@ -958,6 +1065,27 @@ function boot(){
     }catch(e){ toast("مقدرتش أحفظ التشخيص.","bad"); }
     dg.disabled=false;
   });
+  var nv=function(id,fn){ var b=$(id); if(b) b.addEventListener("click", fn); };
+  nv("nvBrowse", function(){ try{ B.newTab("https://www.google.com/"); }catch(e){} });
+  nv("nvAssist", function(){ var i=$("agentIn"); if(i) i.focus(); });
+  nv("nvSettings", function(){ try{ openGear("book"); }catch(e){} });
+  var asOut=$("asOut");
+  var asRead=$("asRead");
+  if(asRead) asRead.addEventListener("click", async function(){
+    asRead.disabled=true;
+    try{
+      var r=await B.pageText();
+      if(asOut){
+        if(r && r.ok){
+          var txt=String(r.text||"").trim();
+          asOut.textContent=(r.title?("الصفحة: "+r.title+"\n"):"")+(txt?txt.slice(0,400):"الصفحة فاضية أو لسه بتحمّل.");
+        } else asOut.textContent="مقدرتش أقرا الصفحة: "+((r&&r.error)||"سبب غير معروف");
+      }
+    }catch(e){ if(asOut) asOut.textContent="مقدرتش أقرا الصفحة."; }
+    asRead.disabled=false;
+  });
+  var asQueue=$("asQueue");
+  if(asQueue) asQueue.addEventListener("click", function(){ try{ qBuild(); }catch(e){} });
   var ag=$("agentGo"); if(ag) ag.addEventListener("click", agentRun);
   var ai=$("agentIn"); if(ai) ai.addEventListener("keydown", function(e){ if(e.key==="Enter") agentRun(); });
   $("pause").addEventListener("click", async function(){
@@ -996,10 +1124,29 @@ function boot(){
       var st=await B.mcpStatus();
       if(!st){ el.textContent="كلاود: مش معروف"; el.className="cloudst"; return; }
       if(st.claude===false && !(st.clients||[]).some(function(c){return c.installed})){ el.textContent="كلاود: مش متثبت"; el.className="cloudst"; return; }
+      var d=$("asDot"), s2=$("asState");
+      if(d && s2){
+        if(st.linked){ d.className="dot on"; s2.textContent="متصل"; }
+        else { d.className="dot"; s2.textContent="مش متصل"; }
+      }
       if(st.linked){ el.textContent="كلاود: متصل"; el.className="cloudst on"; }
       else { el.textContent="كلاود: مش متصل"; el.className="cloudst off"; }
     }catch(e){ el.textContent="كلاود: مش معروف"; el.className="cloudst"; }
   }
+  (function(){
+    var st=document.querySelector(".stage");
+    if(!st) return;
+    function push(){
+      try{
+        var r=st.getBoundingClientRect();
+        B.setLayoutBox({ top: Math.round(r.top), left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) });
+      }catch(e){}
+    }
+    try{ push(); }catch(e){}
+    if(window.ResizeObserver){ try{ new ResizeObserver(push).observe(st); }catch(e){} }
+    window.addEventListener("resize", push);
+    setTimeout(push, 400);
+  })();
   try{ refreshCloud(); setInterval(refreshCloud, 20000); }catch(e){}
   try{
     var cb=$("cloudBtn");
