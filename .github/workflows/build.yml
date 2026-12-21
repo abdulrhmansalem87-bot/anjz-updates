@@ -222,25 +222,31 @@ jobs:
           New-Item -ItemType Directory -Force -Path $d | Out-Null
           Set-Location $d
           npm init -y | Out-Null
-          npm i electron@latest --no-audit --no-fund --silent | Out-Null
+          npm i electron@latest --no-audit --no-fund --silent 2>&1 | Out-Null
+          if (-not (Test-Path '.\node_modules\.bin\electron.cmd')) { Write-Host "::error::electron مش متثبت"; exit 1 }
           $main = @'
           const { app, safeStorage } = require("electron");
+          const fs = require("fs"), path = require("path");
           app.whenReady().then(() => {
             const o = {};
-            try { o.available = safeStorage.isEncryptionAvailable(); } catch (e) { o.available = "throw:" + e.message; }
+            try { o.available = safeStorage.isEncryptionAvailable(); } catch (e) { o.available = "throw:" + String(e && e.message); }
             let b64 = "";
             try { b64 = safeStorage.encryptString("TEST-KEY-1234").toString("base64"); o.encBytes = b64.length; } catch (e) { o.encErr = String(e && e.message); }
             try { o.roundTrip = safeStorage.decryptString(Buffer.from(b64, "base64")) === "TEST-KEY-1234"; } catch (e) { o.decErr = String(e && e.message); }
             o.platform = process.platform;
             o.electron = process.versions.electron;
-            console.log("PROBE " + JSON.stringify(o));
-            app.quit();
+            const line = "PROBE " + JSON.stringify(o);
+            try { fs.writeFileSync(path.join(process.cwd(), "probe.json"), line); } catch (e) {}
+            console.log(line);
+            setTimeout(() => process.exit(0), 300);
           });
           '@
           Set-Content -Path main.js -Value $main -Encoding utf8
-          $out = & .\node_modules\.bin\electron.cmd . 2>&1 | Out-String
-          Write-Host $out
-          $line = ($out -split [Environment]::NewLine | Where-Object { $_ -match 'PROBE' } | Select-Object -First 1)
-          if (-not $line) { Write-Host "::error::Electron ما رجّعش نتيجة safeStorage"; exit 1 }
-          Write-Host $line
+          $p = Start-Process -FilePath '.\node_modules\.bin\electron.cmd' -ArgumentList '.' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(180000)) { try { $p.Kill($true) } catch {}; Write-Host 'electron ما خرجش في 3 دقايق' }
+          Write-Host '--- out ---'; Get-Content out.txt -ErrorAction SilentlyContinue
+          Write-Host '--- err ---'; Get-Content err.txt -ErrorAction SilentlyContinue | Select-Object -First 20
+          $line = ''
+          if (Test-Path 'probe.json') { $line = (Get-Content probe.json -Raw).Trim() }
+          if (-not $line) { Write-Host "::error::مفيش نتيجة safeStorage"; exit 1 }
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("- " + $line)
