@@ -1,0 +1,38 @@
+name: join-release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag that holds the parts"
+        required: true
+        default: "v1.9.0"
+      exe:
+        description: "final exe name"
+        required: true
+        default: "ANJZ-172-Setup.exe"
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - name: download parts
+        run: |
+          set -e
+          base=https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download
+          curl -sSL -o p0 "$base/${{ inputs.tag }}/ANJZ-172.zip0"
+          curl -sSL -o p1 "$base/v1.9.0-p1/ANJZ-172.zip1"
+          curl -sSL -o p2 "$base/v1.9.0-p2/ANJZ-172.zip2"
+          curl -sSL -o p3 "$base/v1.9.0-p3/ANJZ-172.zip3"
+          curl -sSL -o p4 "$base/v1.9.0-p4/ANJZ-172.zip4"
+          ls -l p0 p1 p2 p3 p4
+      - name: join and verify
+        run: |
+          set -e
+          cat p0 p1 p2 p3 p4 > "${{ inputs.exe }}"
+          echo "076e4379d3509d010357d960894aec04fcd6f84fc3c9980a6947f6da885ff596  ${{ inputs.exe }}" | sha256sum -c -
+          stat -c%s "${{ inputs.exe }}"
+      - name: upload single asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ inputs.tag }}" "${{ inputs.exe }}" --repo abdulrhmansalem87-bot/anjz-updates --clobber
