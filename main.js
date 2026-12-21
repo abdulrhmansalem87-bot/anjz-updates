@@ -69,6 +69,8 @@ let tabs = [];
 let activeTabId = null;
 let nextTabId = 1;
 let topOffset = DEFAULT_TOP;
+let leftOffset = 0;
+let rightOffset = 0;
 let bottomOffset = 0;
 let panelWidth = 0;
 
@@ -510,7 +512,8 @@ function layoutViews() {
 
   const [width, height] = win.getContentSize();
   const top = topOffset;
-  const left = panelWidth;
+  const left = leftOffset;
+  const right = rightOffset;
 
   for (const tab of tabs) {
     if (tab.view.webContents.isDestroyed()) continue;
@@ -519,7 +522,7 @@ function layoutViews() {
     tab.view.setVisible(show);
     let box = { x: left, y: top, width: 0, height: 0 };
     if (show) {
-      const fullW = Math.max(0, width - left);
+      const fullW = Math.max(0, width - left - right);
       const fullH = Math.max(0, height - top - bottomOffset);
       if (tab.mode === "mobile") {
         const w = Math.min(430, fullW);
@@ -1138,6 +1141,16 @@ ipcMain.handle("layout:set-top", (event, top) => {
   if (!Number.isFinite(top) || top < 0 || top > 600) return false;
 
   topOffset = Math.round(top);
+  layoutViews();
+  return true;
+});
+
+ipcMain.handle("layout:set-box", (event, box) => {
+  if (!isTrusted(event)) return false;
+  const b = box || {};
+  if (Number.isFinite(Number(b.top))) topOffset = Math.max(0, Math.round(Number(b.top)));
+  if (Number.isFinite(Number(b.left))) leftOffset = Math.max(0, Math.round(Number(b.left)));
+  if (Number.isFinite(Number(b.right))) rightOffset = Math.max(0, Math.round(Number(b.right)));
   layoutViews();
   return true;
 });
@@ -1869,6 +1882,120 @@ async function saveDiagNow(reason) {
 
 ipcMain.handle("diag:save", async () => saveDiagNow("user"));
 
+/* ---------- إعدادات المساعد: المزوّد والمفتاح ودرجة الإبداع وإعدادات التنفيذ ---------- */
+const AI_PROVIDERS = {
+  gemini: { name: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models", auth: "query" },
+  openai: { name: "OpenAI", url: "https://api.openai.com/v1/models", auth: "bearer" },
+  anthropic: { name: "Claude", url: "https://api.anthropic.com/v1/models", auth: "x-api-key" }
+};
+
+function aiKeyRead() {
+  const c = readCfg();
+  const enc = String(c.aiKeyEnc || "");
+  if (enc) {
+    try { return safeStorage.decryptString(Buffer.from(enc, "base64")); } catch (e) { return ""; }
+  }
+  return String(c.aiKeyPlain || "");
+}
+
+function aiKeyWrite(key) {
+  const c = readCfg();
+  const k = String(key || "").trim();
+  if (!k) { delete c.aiKeyEnc; delete c.aiKeyPlain; writeCfg(c); return { ok: true, cleared: true }; }
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      c.aiKeyEnc = safeStorage.encryptString(k).toString("base64");
+      delete c.aiKeyPlain;
+    } else {
+      c.aiKeyPlain = k;
+      delete c.aiKeyEnc;
+    }
+  } catch (e) {
+    c.aiKeyPlain = k;
+    delete c.aiKeyEnc;
+  }
+  writeCfg(c);
+  return { ok: true, encrypted: !!c.aiKeyEnc };
+}
+
+function aiSettings() {
+  const c = readCfg();
+  const key = aiKeyRead();
+  return {
+    ok: true,
+    provider: String(c.aiProvider || "gemini"),
+    providers: Object.keys(AI_PROVIDERS).map(id => ({ id: id, name: AI_PROVIDERS[id].name })),
+    hasKey: !!key,
+    keyTail: key ? ("…" + key.slice(-4)) : "",
+    encrypted: !!c.aiKeyEnc,
+    temp: Number.isFinite(Number(c.aiTemp)) ? Number(c.aiTemp) : 0.7,
+    exec: Object.assign({ confirm: true, read: true, consult: false, smartReplies: false }, c.aiExec || {}),
+    mem: Object.assign({ keepContext: true, rememberPrefs: true, days: 30 }, c.aiMem || {})
+  };
+}
+
+ipcMain.handle("ai:get", () => aiSettings());
+
+ipcMain.handle("ai:set", (event, patch) => {
+  if (!isTrusted(event)) return { ok: false, error: "untrusted" };
+  const c = readCfg();
+  const p = patch || {};
+  if (p.provider && AI_PROVIDERS[p.provider]) c.aiProvider = p.provider;
+  if (p.temp !== undefined) { const t = Number(p.temp); if (Number.isFinite(t)) c.aiTemp = Math.max(0, Math.min(1, t)); }
+  if (p.exec && typeof p.exec === "object") c.aiExec = Object.assign({}, c.aiExec || {}, p.exec);
+  if (p.mem && typeof p.mem === "object") c.aiMem = Object.assign({}, c.aiMem || {}, p.mem);
+  writeCfg(c);
+  return aiSettings();
+});
+
+ipcMain.handle("ai:key", (event, key) => {
+  if (!isTrusted(event)) return { ok: false, error: "untrusted" };
+  const r = aiKeyWrite(key);
+  return Object.assign(aiSettings(), r);
+});
+
+ipcMain.handle("ai:test", async (event) => {
+  if (!isTrusted(event)) return { ok: false, error: "untrusted" };
+  const c = readCfg();
+  const id = String(c.aiProvider || "gemini");
+  const spec = AI_PROVIDERS[id];
+  if (!spec) return { ok: false, error: "مزوّد غير معروف: " + id };
+  const key = aiKeyRead();
+  if (!key) return { ok: false, error: "مفيش مفتاح محفوظ" };
+  if (key.length < 12 || /\s/.test(key)) return { ok: false, error: "المفتاح شكله غلط (قصير أو فيه مسافات) — مش هبعت طلب للمزوّد" };
+  const started = Date.now();
+  try {
+    const headers = {};
+    let url = spec.url;
+    if (spec.auth === "query") url += "?key=" + encodeURIComponent(key);
+    if (spec.auth === "bearer") headers["authorization"] = "Bearer " + key;
+    if (spec.auth === "x-api-key") { headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch(url, { headers: headers, signal: ctrl.signal });
+    clearTimeout(timer);
+    const body = await res.text();
+    const ms = Date.now() - started;
+    if (!res.ok) return { ok: false, error: "HTTP " + res.status + " — " + String(body).slice(0, 160), ms: ms, provider: spec.name };
+    let count = 0;
+    try { const j = JSON.parse(body); count = Array.isArray(j.data) ? j.data.length : (Array.isArray(j.models) ? j.models.length : 0); } catch (e) {}
+    return { ok: true, provider: spec.name, models: count, ms: ms };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e), ms: Date.now() - started, provider: spec.name };
+  }
+});
+
+ipcMain.handle("page:text", async (event) => {
+  if (!isTrusted(event)) return { ok: false, error: "untrusted" };
+  const tab = workspaceTabs().find(t => t.id === activeTabId) || workspaceTabs()[0];
+  if (!tab || !tab.view || tab.view.webContents.isDestroyed()) return { ok: false, error: "no-tab" };
+  const wc = tab.view.webContents;
+  try {
+    const t = await wc.executeJavaScript("document.body ? document.body.innerText.slice(0, 4000) : ''");
+    return { ok: true, title: wc.getTitle() || "", url: wc.getURL() || "", text: String(t || "").trim() };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+});
+
 /* ---------- بوابة MCP ---------- */
 let gatewayInfo = null;
 async function startMcpGateway() {
@@ -1919,7 +2046,7 @@ async function startMcpGateway() {
 }
 
 /* ---------- التحديث التلقائي ---------- */
-const BUILD = 161;
+const BUILD = 162;
 const LOCAL_REV = 1;   /* يزيد بس عند تصليح تحت نفس رقم البناء — من غير حرق رقم جديد */
 const UPDATE_BASE = "https://raw.githubusercontent.com/abdulrhmansalem87-bot/anjz-updates/main/";
 const UPDATE_NAMES = ["main.js", "preload.js", "index.html"];
