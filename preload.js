@@ -131,6 +131,7 @@ contextBridge.exposeInMainWorld("anjzBrowser", {
   /* التخطيط واللوحة الجانبية */
   diagSave: () => ipcRenderer.invoke("diag:save"),
   pageText: () => ipcRenderer.invoke("page:text"),
+  fbComments: () => ipcRenderer.invoke("fb:comments"),
   aiGet: () => ipcRenderer.invoke("ai:get"),
   aiSet: patch => ipcRenderer.invoke("ai:set", patch),
   aiKey: key => ipcRenderer.invoke("ai:key", key),
