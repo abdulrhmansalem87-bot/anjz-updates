@@ -130,6 +130,12 @@ contextBridge.exposeInMainWorld("anjzBrowser", {
 
   /* التخطيط واللوحة الجانبية */
   diagSave: () => ipcRenderer.invoke("diag:save"),
+  pageText: () => ipcRenderer.invoke("page:text"),
+  aiGet: () => ipcRenderer.invoke("ai:get"),
+  aiSet: patch => ipcRenderer.invoke("ai:set", patch),
+  aiKey: key => ipcRenderer.invoke("ai:key", key),
+  aiTest: () => ipcRenderer.invoke("ai:test"),
+  setLayoutBox: box => ipcRenderer.invoke("layout:set-box", box),
   mcpStatus: () => ipcRenderer.invoke("mcp:status"),
   mcpConnect: () => ipcRenderer.invoke("mcp:connect"),
   setLayout: top => ipcRenderer.invoke("layout:set-top", top),
