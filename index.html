@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أنجز</title>
+<style>
+:root{
+  --bg:#0A0E13; --panel:#121A22; --panel2:#0F151B; --line:#1E2833; --line2:#27333F;
+  --txt:#E6EDF3; --dim:#8FA0AE; --dim2:#66788a;
+  --acc:#62D5C2; --ok:#5FD0A0; --warn:#E8B04B; --bad:#E5484D;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI","Noto Kufi Arabic","Tahoma",system-ui,sans-serif;font-size:14px;line-height:1.7;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+input,textarea{font-family:inherit}
+.hide{display:none!important}
+#app{height:100%;display:flex;flex-direction:column}
+
+/* ---------- onboarding ---------- */
+#onb{position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#12202a 0%,var(--bg) 60%);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40}
+.onb-card{width:min(720px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:34px 30px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.onb-card h1{margin:0 0 10px;font-size:26px;line-height:1.45}
+.onb-card p.sub{margin:0 0 22px;color:var(--dim);font-size:14.5px}
+.onb-card .tiny{margin-top:14px;color:var(--dim2);font-size:12px}
+.btn{border:0;border-radius:12px;padding:13px 22px;font-size:15px;font-weight:700;background:var(--acc);color:#07130F}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--txt);font-weight:600}
+.btn.wide{width:100%;display:block}
+.btn.sm{padding:8px 14px;font-size:12.5px;border-radius:9px}
+.steps3{display:flex;flex-direction:column;gap:10px;margin:18px 0 22px}
+.steps3 div{display:flex;gap:10px;align-items:center;color:var(--txt)}
+.steps3 i{width:26px;height:26px;border-radius:50%;background:#17222c;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12.5px;color:var(--acc);flex:none}
+.obstatus{margin-top:16px;padding:11px 14px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:13px;display:flex;align-items:center;gap:10px}
+.obstatus.ok{color:var(--ok);border-color:rgba(95,208,160,.4)}
+.obstatus.bad{color:var(--bad);border-color:rgba(229,72,77,.4)}
+.linklike{background:none;border:0;color:var(--acc);padding:0;font-size:12.5px;text-decoration:underline}
+.book-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 20px}
+.book-card{border:1px solid var(--line2);border-radius:14px;padding:16px;background:var(--panel2);text-align:start;color:var(--txt)}
+.book-card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.book-card b{display:block;font-size:15px;margin-bottom:6px}
+.book-card span{color:var(--dim);font-size:12.5px}
+.paste{margin-top:14px}
+.paste textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;color:var(--txt);padding:12px;font-size:13px;resize:vertical}
+.pairs{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:210px;overflow:auto}
+.pair{display:grid;grid-template-columns:1fr auto;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12.5px}
+.pair b{color:var(--acc);font-weight:600;display:block}
+.pair button{background:none;border:0;color:var(--bad);font-size:16px}
+
+/* ---------- home ---------- */
+#home{flex:1;display:flex;flex-direction:column;min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.cloudst{font-size:12px;color:var(--dim);white-space:nowrap;padding:0 2px}
+.cloudst.on{color:var(--ok)}
+.cloudst.off{color:var(--dim)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--line2);color:var(--dim);background:var(--panel2);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.pill.ok{color:var(--ok);border-color:rgba(95,208,160,.45)}
+.pill.ok i{background:var(--ok);box-shadow:0 0 0 4px rgba(95,208,160,.15)}
+.pill.warn{color:var(--warn);border-color:rgba(232,176,75,.45)}
+.pill.warn i{background:var(--warn)}
+.pill.bad{color:var(--bad);border-color:rgba(229,72,77,.45)}
+.pill.bad i{background:var(--bad)}
+.biz{flex:1;text-align:center;color:var(--dim);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.biz b{color:var(--txt);font-size:14px}
+.sw{display:inline-flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:6px 8px 6px 14px;color:var(--txt);font-size:12.5px;font-weight:600}
+.sw span.dot{width:34px;height:19px;border-radius:999px;background:#243140;position:relative;flex:none;transition:background .15s}
+.sw span.dot:after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:15px;height:15px;border-radius:50%;background:#8FA0AE;transition:transform .15s,background .15s}
+.sw.on span.dot{background:rgba(95,208,160,.35)}
+.sw.on span.dot:after{transform:translateX(-15px);background:var(--ok)}
+.gear{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--dim);font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:14px 18px 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;text-align:start;color:var(--txt);position:relative}
+.card:hover{border-color:var(--line2)}
+.card .n{font-size:27px;font-weight:800;line-height:1.2;letter-spacing:-.5px}
+.card .l{font-size:11.5px;color:var(--dim);margin-top:2px}
+.card .d{position:absolute;top:11px;inset-inline-start:12px;font-size:11px;color:var(--dim2)}
+.card.dim{opacity:.45}
+.card.act .n{color:var(--acc)}
+.cols{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:12px;padding:10px 18px 0;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel h2{margin:0;padding:12px 14px;font-size:13px;font-weight:700;color:var(--txt);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.panel h2 em{font-style:normal;color:var(--dim);font-size:11.5px;font-weight:500}
+.list{overflow:auto;padding:6px}
+.row{padding:10px 11px;border-radius:10px;border:1px solid transparent}
+.row:hover{background:var(--panel2);border-color:var(--line)}
+.row .r1{display:flex;align-items:center;gap:8px}
+.row .nm{font-weight:700;font-size:13px}
+.row .tm{margin-inline-start:auto;color:var(--dim2);font-size:11px}
+.row .tx{color:var(--dim);font-size:12.5px;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .why{display:inline-block;margin-top:6px;font-size:11px;color:var(--warn);background:rgba(232,176,75,.1);border:1px solid rgba(232,176,75,.25);border-radius:7px;padding:2px 8px}
+.row .acts{display:flex;gap:8px;margin-top:8px}
+.badge{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--dim)}
+.badge.ok{color:var(--ok);border-color:rgba(95,208,160,.4)}
+.badge.warn{color:var(--warn);border-color:rgba(232,176,75,.4)}
+.empty{padding:22px 14px;color:var(--dim2);font-size:12.5px;text-align:center}
+.strip{padding:9px 18px;border-top:1px solid var(--line);color:var(--dim2);font-size:11.5px;display:flex;gap:14px;align-items:center;background:var(--panel)}
+.strip b{color:var(--dim);font-weight:600}
+
+/* ---------- sheets (gear / chat list) ---------- */
+.sheet{position:fixed;inset:0;background:rgba(6,9,13,.72);z-index:50;display:flex;align-items:stretch;justify-content:flex-start}
+.sheet-box{width:min(680px,100%);background:var(--panel);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-head b{font-size:15px}
+.sheet-head .x{margin-inline-start:auto;background:none;border:0;color:var(--dim);font-size:20px}
+.viewerr{position:fixed;inset-inline:14px;top:8px;z-index:60;display:flex;gap:10px;align-items:center;background:#3a1d1d;border:1px solid #7a2f2f;color:#ffd9d9;border-radius:10px;padding:10px 14px;font-size:13px}
+.viewerr.hide{display:none}
+.viewerr button{margin-inline-start:auto}
+.tabs{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{background:var(--panel2);border:1px solid var(--line2);color:var(--dim);border-radius:9px;padding:7px 12px;font-size:12.5px}
+.tabs button.on{color:var(--acc);border-color:var(--acc)}
+.sheet-body{overflow:auto;padding:14px 16px;flex:1}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
+.fld input,.fld textarea{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:13px}
+.fld textarea{min-height:74px;resize:vertical}
+.faqrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
+.hint{color:var(--dim2);font-size:11.5px;margin:6px 0 12px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.kv span:first-child{color:var(--dim)}
+pre.diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;color:var(--dim);max-height:340px;overflow:auto}
+.cmdbar{display:flex;gap:8px;margin-top:10px}
+.cmdbar input{flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:13px}
+#toasts{position:fixed;inset-inline-end:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:calc(100vw - 36px)}
+.toast{background:#16212b;border:1px solid var(--line2);border-inline-start:3px solid var(--acc);border-radius:10px;padding:10px 14px;font-size:12.5px;color:var(--txt);box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:min(520px,calc(100vw - 36px));white-space:normal;line-height:1.65;word-break:break-word;text-align:start}
+.toast.warn{border-inline-start-color:var(--warn)}
+.toast.bad{border-inline-start-color:var(--bad)}
+#qrbar{position:fixed;top:0;inset-inline:0;height:210px;background:var(--panel);border-bottom:1px solid var(--line);z-index:30;display:none;padding:16px 22px}
+#qrbar.on{display:block}
+#qrbar h3{margin:0 0 6px;font-size:17px}
+#qrbar .s3{display:flex;gap:16px;margin:10px 0 0;flex-wrap:wrap}
+#qrbar .s3 div{display:flex;gap:7px;align-items:center;color:var(--dim);font-size:12.5px}
+#qrbar .s3 i{width:22px;height:22px;border-radius:50%;background:#17222c;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;color:var(--acc)}
+#qrbar .st{margin-top:10px;font-size:12.5px;color:var(--warn)}
+.agentbar{display:flex;gap:8px;padding:10px 18px;border-top:1px solid var(--line);background:var(--panel)}
+.agentbar input{flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:13px;font-family:inherit}
+.agentbar input:focus{outline:none;border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="viewErr" class="viewerr hide"></div>
+  <section id="onb"><div class="onb-card" id="onbCard"></div></section>
+
+  <section id="home" class="hide">
+    <div class="top">
+      <div class="pill" id="pill"><i></i><span id="pillTxt">بيفحص…</span></div>
+      <div class="biz" id="biz"></div>
+      <button class="sw on" id="pause" type="button" title="إيقاف/تشغيل الرد"><span id="pauseTxt">بيرد</span><span class="dot"></span></button>
+      <button class="gear" id="gearBtn" type="button" title="الإعدادات">⚙</button>
+      <button class="gear" id="cloudBtn" type="button" title="اربط كلاود">☁</button>
+      <span class="cloudst" id="cloudSt">كلاود: …</span>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="cols">
+      <div class="panel">
+        <h2>الطابور <em id="qCount"></em><button class="btn sm" id="qBuild" type="button" style="margin-inline-start:auto">اشتغل</button><button class="btn sm ghost" id="qDiag" type="button" title="لو القراءة مش شغالة، احفظ دليل الصفحة">حفظ التشخيص</button></h2>
+        <div class="list" id="qList"></div>
+      </div>
+      <div class="panel">
+        <h2>محتاج منك <em id="needCount"></em></h2>
+        <div class="list" id="needList"></div>
+      </div>
+    </div>
+    <div class="agentbar">
+      <input id="agentIn" type="text" placeholder="اكتب اللي عايزه بالمصري — «اقرا المحادثات ورد على اللي تقدر»">
+      <button id="agentGo" class="btn sm" type="button">نفّذ</button>
+    </div>
+    <div class="strip"><span id="stripA">آخر فحص للاتصال —</span><span id="stripB">رسايل النهاردة —</span><span id="stripC" style="margin-inline-start:auto"></span></div>
+  </section>
+</div>
+
+<div id="qrbar">
+  <h3>امسح الكود من تليفونك</h3>
+  <div class="s3">
+    <div><i>١</i>افتح واتساب على تليفونك</div>
+    <div><i>٢</i>الأجهزة المرتبطة</div>
+    <div><i>٣</i>ربط جهاز</div>
+  </div>
+  <div class="st" id="qrSt">مستني المسح…</div>
+</div>
+
+<div class="sheet hide" id="gear">
+  <div class="sheet-box">
+    <div class="sheet-head"><b>الإعدادات</b><button class="x" id="gearX" type="button">×</button></div>
+    <div class="tabs" id="gearTabs"></div>
+    <div class="sheet-body" id="gearBody"></div>
+  </div>
+</div>
+
+<div class="sheet hide" id="chats">
+  <div class="sheet-box">
+    <div class="sheet-head"><b id="chatsTitle">المحادثات</b><button class="x" id="chatsX" type="button">×</button></div>
+    <div class="sheet-body" id="chatsBody"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+var B = window.anjzBrowser || {};
+var $ = function(id){ return document.getElementById(id); };
+function arNum(n){ return String(n==null?0:n).replace(/[0-9]/g,function(d){ return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+function pad(n){ return (n<10?"0":"")+n; }
+function hhmmss(t){ try{ var d=new Date(Number(t)||Date.now()); return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); }catch(e){ return "—"; } }
+function ago(t){ var s=Math.max(0,Math.round((Date.now()-Number(t||0))/1000)); return s<60 ? (arNum(s)+" ثانية") : (arNum(Math.round(s/60))+" دقيقة"); }
+function toast(msg,cls){
+  var box=$("toasts"); if(!box) return;
+  var d=document.createElement("div"); d.className="toast"+(cls?(" "+cls):""); d.textContent=msg;
+  box.appendChild(d);
+  setTimeout(function(){ try{ box.removeChild(d); }catch(e){} }, 9000);
+}
+async function call(fn,arg,fallback){
+  try{ var r = await fn(arg); return (r===undefined||r===null) ? fallback : r; }catch(e){ return fallback; }
+}
+var S = { status:null, range:"today", book:null, escOpen:null };
+
+/* ==================== كتاب البداية — من سكربت صاحبه ==================== */
+var STARTER = {
+  sells: "إدارة صفحات فيسبوك للمعارض: كتابة بوستات، رد على الكومنتات، ومتابعة الرسايل. خدمة الرد على العملاء (ليدز): بناخد بيانات اللي عايز عربية ونبعتهم للمعرض. إحنا بنساعد المعرض في التسويق والرد بس.",
+  prices: "إدارة الصفحة: ٣٥٠٠ جنيه في الشهر، وفيها ١٢ بوست + الرد على الكومنتات. باقة الرد على الليدز: ٢٥٠٠ جنيه في الشهر لحد ٢٠٠ ليد. لو المعرض عايز الاتنين مع بعض: ٥٥٠٠ جنيه في الشهر.",
+  hours: "بنرد من ١٠ الصبح لـ ٨ بالليل، الجمعة إجازة.",
+  delivery: "كل حاجة أونلاين، مفيش زيارات. التعاقد بيفتح أونلاين وبيتبعت بالواتساب.",
+  tone: "مصري بسيط، مختصر، من غير مبالغة. بقول «تحت أمرك» و«أهلاً بيك».",
+  forbidden: "مفيش خصم من غير موافقة المعرض. ممنوع نأكد سعر عربية أو ميعاد استلام. ممنوع نقول إننا بنبيع عربيات.",
+  faq: [
+    { q: "لو حد سأل عن عربية معينة؟", a: "بناخد اسمه ورقمه والموديل اللي بيدور عليه وبنحوّله للمعرض." },
+    { q: "هل العربيات بتاعتكم؟", a: "العربيات نفسها مش بتاعتنا — إحنا بنساعد المعرض في التسويق والرد بس." },
+    { q: "نظام الدفع إزاي؟", a: "أول الشهر، تحويل أو فودافون كاش. مفيش دفع بعد النتيجة." },
+    { q: "بتضمنوا إن الليدز بتبيع؟", a: "مفيش ضمان على البيع. إحنا بنجيب اللي سأل عن عربية بجد، والقرار بيرجع للمعرض." },
+    { q: "في خصم؟", a: "الخصم بيرجع لصاحب المعرض — مش بقدر أوعد بيه من غير موافقته." }
+  ]
+};
+
+/* ==================== تقسيم السكربت المُلصق (بدون أي موديل) ==================== */
+function splitScript(text){
+  var lines = String(text||"").replace(/\r/g,"").split("\n").map(function(x){ return x.trim(); }).filter(function(x){ return x.length; });
+  var pairs = [], curQ = "";
+  var isQ = function(s){ return /[؟?]\s*$/.test(s) || /^(س|سؤال|Q)\s*[:：\-]/.test(s); };
+  var cleanQ = function(s){ return s.replace(/^(س|سؤال|Q)\s*[:：\-]\s*/i,"").replace(/[؟?]\s*$/,"").trim(); };
+  var cleanA = function(s){ return s.replace(/^(ج|جواب|رد|A)\s*[:：\-]\s*/i,"").replace(/^[-–—]\s*/,"").trim(); };
+  for (var i=0;i<lines.length;i++){
+    var L = lines[i];
+    if (L.indexOf("←")>-1 || L.indexOf("=>")>-1) {
+      var parts = L.split(/←|=>/);
+      if (parts.length>=2 && parts[0].trim() && parts[1].trim()) {
+        pairs.push({ q: cleanQ(parts[0]), a: cleanA(parts.slice(1).join("←")) });
+        curQ = ""; continue;
+      }
+    }
+    if (isQ(L)) { curQ = cleanQ(L); continue; }
+    if (curQ) { pairs.push({ q: curQ, a: cleanA(L) }); curQ = ""; }
+  }
+  if (curQ) pairs.push({ q: curQ, a: "" });
+  return pairs.filter(function(p){ return p.q && p.a; }).slice(0,20);
+}
+
+/* ==================== التهيئة: ٥ شاشات ==================== */
+var OB = { step:"connect", timer:null, chosen:"starter", pairs:[] };
+
+function topFromUi(){
+  var q=$("qrbar");
+  if(!q || !q.classList.contains("on")) return 0;
+  var r=q.getBoundingClientRect();
+  return Math.max(0, Math.round(r.bottom || r.height || 210));
+}
+function setQrBar(on, txt){
+  var q=$("qrbar");
+  if(q) q.classList.toggle("on",!!on);
+  if(txt && $("qrSt")) $("qrSt").textContent=txt;
+  try{ B.setModal(!on); }catch(e){}
+  try{ B.setLayout(on ? topFromUi() : 0); }catch(e){}
+  try{ B.setLayoutBottom(0); }catch(e){}
+}
+function stopPoll(){ if(OB.timer){ clearInterval(OB.timer); OB.timer=null; } }
+
+function obConnect(){
+  $("onbCard").innerHTML =
+    '<h1>خلّي أنجز يرد على عملائك</h1>' +
+    '<p class="sub">اربط واتساب بيزنس بتاعك. مش هيتبعت ولا رسالة لحد غير لما توافق.</p>' +
+    '<button class="btn wide" id="obLink" type="button">اربط واتساب</button>' +
+    '<div class="tiny">بيقرا الرسايل الجاية ويرد من كتاب الردود بتاعك. البرنامج بيرد على اللي بيكلمك، مش بيبعت حملات.</div>';
+  $("obLink").addEventListener("click", function(){ startLink(); });
+}
+
+async function startLink(){
+  $("onbCard").innerHTML =
+    '<h1>امسح الكود من تليفونك</h1>' +
+    '<p class="sub">الكود ظاهر في نص الشاشة. من واتساب: الأجهزة المرتبطة ← ربط جهاز.</p>' +
+    '<div class="obstatus" id="obSt">بفتح واتساب…</div>' +
+    '<div style="margin-top:16px"><button class="linklike" id="obPhone" type="button">مش عارف تمسح؟ اربط برقم الموبايل</button></div>';
+  setQrBar(true, "مستني المسح…");
+  try{ await B.open("https://web.whatsapp.com/"); }catch(e){}
+  var st=$("obSt"); if(st) st.textContent="مستني المسح… لو الكود وقف، بيتجدد لوحده.";
+  $("obPhone").addEventListener("click", function(){
+    var s=$("obSt"); if(s) s.textContent="من شاشة واتساب: اختار «الربط برقم الموبايل»، وهتلاقي كود ٨ حروف — اكتبه في تليفونك.";
+    setQrBar(true, "مستني كود الربط من تليفونك…");
+  });
+  stopPoll();
+  OB.timer = setInterval(async function(){
+    var sc = await call(B.waSelfCheck, undefined, {ok:false});
+    if(sc && sc.login && sc.login.ok){
+      stopPoll(); setQrBar(false);
+      selfTest();
+    }
+  }, 2500);
+}
+
+async function selfTest(){
+  $("onbCard").innerHTML =
+    '<h1>بشوف الرسايل بتوصل ولا لأ…</h1>' +
+    '<p class="sub">الجهاز اتربط. دلوقتي بتأكد إني أقدر أقرا المحادثات فعلاً — مش بس مربوط.</p>' +
+    '<div class="obstatus" id="obSt">بقرا قايمة المحادثات…</div>';
+  var sc = await call(B.waSelfCheck, undefined, {ok:false});
+  var stt = await call(B.replyStatus, undefined, null);
+  var ok = !!(sc && sc.ok);
+  var me = (stt && stt.me) || (sc && sc.me) || "";
+  var el=$("obSt");
+  if(ok){
+    if(el){ el.className="obstatus ok"; el.textContent = "تمام، متصل" + (me?(" بـ "+me):"") + ". أي رسالة جاية هتظهر هنا."; }
+    setTimeout(function(){ obProfile(); }, 1200);
+  } else {
+    if(el){ el.className="obstatus bad"; el.textContent = "الجهاز اتربط، بس مش قادر أقرا الرسايل. محتاج كود جديد."; }
+    var b=document.createElement("button"); b.className="btn wide"; b.type="button"; b.textContent="كود جديد"; b.style.marginTop="16px";
+    b.addEventListener("click", function(){ startLink(); });
+    $("onbCard").appendChild(b);
+  }
+}
+
+async function obProfile(){
+  var list = await call(B.profileList, undefined, null);
+  var items = (list && list.list) || [];
+  if(!items.length){ obPropose(); return; }
+  var card=$("onbCard");
+  card.innerHTML = '<h1>شغلك إيه؟</h1><p class="sub">اختار مرة واحدة — ده بيظبّط كتاب الردود، وخطوات الطابور، وأسماء الأرقام. تقدر تغيّره بعدين.</p><div class="book-cards" id="pfCards" style="grid-template-columns:1fr 1fr"></div><div class="tiny">اختيارك مابيمسحش كتاب قديم — بيعرض عليك تبدأ واحد جديد ويسيب القديم.</div>';
+  var box=$("pfCards");
+  items.forEach(function(it){
+    var b=document.createElement("button"); b.className="book-card"; b.type="button";
+    b.innerHTML='<b></b><span></span>';
+    b.querySelector("b").textContent=it.name;
+    b.querySelector("span").textContent=(it.steps||[]).slice(0,2).join(" · ");
+    b.addEventListener("click", async function(){
+      var r = await call(B.profileSet, { id:it.id, resetBook:false }, null);
+      if(r && r.ok!==false){ OB.profile=it.id; obPropose(); }
+      else toast("مقدرتش أختار — جرّب تاني.","bad");
+    });
+    box.appendChild(b);
+  });
+}
+
+async function obPropose(){
+  var card=$("onbCard");
+  card.innerHTML =
+    '<h1>بقرا رسايلك عشان أعرف بتبيع إيه</h1>' +
+    '<p class="sub">بقرا اللي إنت كتبته بنفسك في واتساب. مش هخمّن حاجة، ومش هغيّر كلامك.</p>' +
+    '<div class="obstatus" id="prSt">بفتح المحادثات…</div>' +
+    '<div id="prList" style="margin-top:14px"></div>' +
+    '<div id="prFoot" style="margin-top:14px"></div>';
+  var st=$("prSt");
+  var tpl = await call(B.profileTemplate, undefined, null);
+  var TBOOK = (tpl && tpl.book) || STARTER;
+  var r = S.testPropose || await call(B.proposeBook, { maxChats: 12 }, null);
+  var lines = (r && r.lines) || [];
+  var fromHistory = !!(r && r.fromHistory);
+  if(st){
+    st.className = "obstatus" + (fromHistory ? " ok" : "");
+    st.textContent = fromHistory
+      ? ("لقيت "+arNum(((r&&r.scanned)||0))+" جملة من كلامك في "+arNum(((r&&r.chats)||0))+" محادثة. دي اللي هعملها:")
+      : "مقدرتش أقرا كلام قديم كفاية. هبدأ بكتاب جاهز من سكربتك، وتقدر تعدّله في أي وقت.";
+  }
+  var list=$("prList");
+  if(!fromHistory){
+    list.innerHTML = '<div class="book-card on"><b>كتاب جاهز للشغل ده</b><span>'+arNum((TBOOK.faq||[]).length+2)+' رد — تقدر تعدّله في أي وقت.</span></div>';
+  } else {
+    lines.forEach(function(L){
+      var d=document.createElement("div");
+      d.className="book-card on";
+      d.style.marginBottom="10px";
+      d.innerHTML='<div style="display:flex;align-items:center;gap:10px"><input type="checkbox" '+(L.on?"checked":"")+' '+(L.fixed?"disabled":"")+' style="width:18px;height:18px;accent-color:#62D5C2"><b style="margin:0;flex:1"></b></div>'+
+                  '<div class="rep" style="margin-top:8px;color:var(--txt);font-size:12.5px;background:#0F151B;border:1px solid var(--line);border-radius:10px;padding:9px 11px"></div>';
+      d.querySelector("b").textContent = L.title;
+      d.querySelector(".rep").textContent = "هقول: " + L.reply;
+      var cb=d.querySelector("input");
+      if(!L.fixed) cb.addEventListener("change", function(){ L.on = cb.checked; d.classList.toggle("on", cb.checked); });
+      list.appendChild(d);
+    });
+  }
+  var foot=$("prFoot");
+  foot.innerHTML = '<button class="btn wide" id="prGo" type="button">تمام، ابدأ</button>' +
+    '<div style="margin-top:12px"><button class="linklike" id="prPaste" type="button">عندك حاجة مش في رسايلك؟ الصقها هنا</button></div>' +
+    '<div class="paste hide" id="prPasteBox"><textarea id="prPasteArea" placeholder="الصق ردودك هنا، كل سؤال وردّه ورا بعض"></textarea><div class="pairs" id="prPairs"></div></div>';
+  $("prPaste").addEventListener("click", function(){ $("prPasteBox").classList.toggle("hide"); if(!$("prPasteBox").classList.contains("hide")) $("prPasteArea").focus(); });
+  $("prPasteArea").addEventListener("input", function(){
+    var p=splitScript(this.value); OB.pairs=p;
+    var box=$("prPairs"); box.innerHTML="";
+    p.slice(0,20).forEach(function(x,i){
+      var d=document.createElement("div"); d.className="pair";
+      d.innerHTML='<div><b></b><span></span></div><button type="button">×</button>';
+      d.querySelector("b").textContent=x.q; d.querySelector("span").textContent=x.a;
+      d.querySelector("button").addEventListener("click",function(){ OB.pairs.splice(i,1); box.removeChild(d); });
+      box.appendChild(d);
+    });
+  });
+  $("prGo").addEventListener("click", async function(){
+    var btn=this; btn.disabled=true; btn.textContent="بكتب الكتاب…";
+    var draft = (r && r.draft) || {};
+    var faq = (OB.pairs||[]).slice(0,20);
+    var payload;
+    if(fromHistory){
+      payload = {
+        sells: draft.sells || TBOOK.sells,
+        prices: draft.prices || "",
+        hours: draft.hours || "",
+        delivery: draft.address || "",
+        forbidden: draft.forbidden || "مفيش خصم من غير موافقة صاحب الشغل. ممنوع نأكد سعر أو ميعاد مش مكتوب.",
+        tone: "زي ما إنت بتكتب — مصري ومختصر.",
+        faq: faq
+      };
+      lines.forEach(function(L){
+        if(L.fixed || !L.on) return;
+        if(L.id==="prices") payload.prices = payload.prices || L.reply;
+        if(L.id==="hours") payload.hours = payload.hours || L.reply;
+        if(L.id==="address") payload.delivery = payload.delivery || L.reply;
+        if(L.id==="cars" || L.id==="guarantee" || L.id==="sells") faq.push({ q: L.title.replace(/^ه/, "لو حد سأل: "), a: L.reply });
+      });
+    } else {
+      payload = Object.assign({}, TBOOK); payload.faq = (TBOOK.faq||[]).concat(faq);
+    }
+    var res = await call(B.bookApplyScript, payload, null);
+    if(!res || res.ok===false){ btn.disabled=false; btn.textContent="تمام، ابدأ"; toast("مقدرتش أكتب الكتاب — جرّب تاني.","bad"); return; }
+    if(!(payload.prices||"").trim()){
+      toast("الأسعار لسه فاضية — أي سؤال سعر هيتحوّل لك لحد ما تكتبها من الإعدادات.","warn");
+    }
+    obTry();
+  });
+}
+
+async function obTry(){
+  $("onbCard").innerHTML =
+    '<h1>جرّب بنفسك</h1>' +
+    '<p class="sub">اكتب سؤال زي ما عميل بيسأل، وشوف الرد اللي أنجز هيبعته.</p>' +
+    '<div class="fld"><input id="obQ" type="text" value="السعر كام؟"></div>' +
+    '<button class="btn wide" id="obAsk" type="button">شوف الرد</button>' +
+    '<div class="obstatus" id="obA" style="display:none"></div>' +
+    '<button class="btn wide ghost" id="obDone" type="button" style="margin-top:16px">تمام، افتح التطبيق</button>';
+  $("obAsk").addEventListener("click", async function(){
+    var q=$("obQ").value.trim(); if(!q) return;
+    var d = await call(B.replyDecide, { question:q }, null);
+    var a=$("obA"); a.style.display="block"; a.className="obstatus";
+    if(d && d.action==="reply"){ a.classList.add("ok"); a.textContent = "الرد: " + d.text + " — ده اللي هيتبعت لعميلك لما يسأل السؤال ده."; }
+    else { a.classList.add("warn"); a.textContent = "السؤال ده مش في الكتاب، فهيتحوّل لك إنت ترد عليه. تقدر تضيفه من الإعدادات ← كتاب الردود."; }
+  });
+  $("obDone").addEventListener("click", finishOnb);
+}
+
+function finishOnb(){
+  try{ localStorage.setItem("anjz.onboarded","1"); }catch(e){}
+  $("onb").classList.add("hide");
+  $("home").classList.remove("hide");
+  setQrBar(false);
+  homeLoop(true);
+}
+
+/* ==================== الشاشة الرئيسية ==================== */
+var CARDS = [
+  { k:"total",      l:"إجمالي المحادثات", live:true },
+  { k:"open",       l:"محادثات مفتوحة",   live:true },
+  { k:"replied",    l:"تم الرد" },
+  { k:"interested", l:"مهتم" },
+  { k:"leads",      l:"بقى ليد" }
+];
+
+function valFor(k, st){
+  var c=(st&&st.counters)||{}, h7=(st&&st.hist7)||{}, wa=(st&&st.wa)||{};
+  if(k==="total") return wa.ok ? Number(wa.total||0) : null;
+  if(k==="open")  return wa.ok ? Number(wa.open||0) : null;
+  var key = k==="replied"?"replied":(k==="interested"?"interested":"converted");
+  if(S.range==="week") return Number(h7[key]||0);
+  return Number(c[key]||0);
+}
+function deltaFor(k, st){
+  if(S.range!=="today") return "";
+  var h=(st&&st.hist)||{}, keys=Object.keys(h).sort();
+  if(keys.length<2) return "";
+  var today=(st&&st.counters)||{}, y=h[keys[keys.length-2]]||{};
+  var key = k==="replied"?"replied":(k==="interested"?"interested":"converted");
+  if(["replied","interested","leads"].indexOf(k)<0) return "";
+  var d=Number(today[key]||0)-Number(y[key]||0);
+  if(!d) return "=";
+  return (d>0?"▲ ":"▼ ")+arNum(Math.abs(d));
+}
+function paintCards(st){
+  var box=$("cards"); if(!box) return;
+  box.innerHTML="";
+  CARDS.forEach(function(c){
+    var v=valFor(c.k,st);
+    var b=document.createElement("button");
+    b.className="card"+(v===null?" dim":"")+((c.k==="open"&&v>0)?" act":"");
+    b.type="button";
+    b.innerHTML='<div class="d"></div><div class="n"></div><div class="l"></div>';
+    b.querySelector(".d").textContent = deltaFor(c.k,st);
+    b.querySelector(".n").textContent = (v===null||(v===0&&isCold(st))) ? "—" : arNum(v);
+    b.querySelector(".l").textContent = (st && st.labels && st.labels[c.k]) || c.l;
+    b.addEventListener("click", function(){ openChats(c.k); });
+    box.appendChild(b);
+  });
+}
+function isCold(st){
+  var wa=(st&&st.wa)||{}, c=(st&&st.counters)||{};
+  return !(wa.total>0) && !(c.in>0) && !(c.replied>0);
+}
+
+function pillState(st){
+  var book=(st&&st.book)||{}, wa=(st&&st.wa)||{};
+  var stopped = !!(book.stopped) || !(st&&st.live);
+  if(stopped) return { cls:"", txt:"متوقف، مش بيرد" };
+  if(wa.ok && st && st.waAt) return { cls:"ok", txt:"شغال، آخر رسالة وصلت قبل "+ago(st.waAt) };
+  var rs=String(wa.reason||"");
+  if(rs==="login") return { cls:"bad", txt:"الاتصال اتقطع. محتاج تمسح كود جديد", act:"relink" };
+  if(rs==="no-tab") return { cls:"warn", txt:"بيحاول… واتساب مش مفتوح جوه التطبيق", act:"open" };
+  if(rs==="empty-list"||rs==="no-pane"||rs==="slow") return { cls:"warn", txt:"افتح واتساب على تليفونك عشان الاتصال يفضل شغال" };
+  return { cls:"warn", txt:"بيحاول… النت أو واتساب مش جاهز" };
+}
+function paintPill(st){
+  var p=pillState(st), el=$("pill");
+  if(!el) return;
+  el.className="pill"+(p.cls?(" "+p.cls):"");
+  $("pillTxt").textContent=p.txt;
+  el.onclick = p.act==="relink" ? function(){ startLink(); } : (p.act==="open" ? function(){ try{ B.open("https://web.whatsapp.com/"); }catch(e){} } : null);
+  el.style.cursor = p.act ? "pointer" : "default";
+}
+
+var Q = { items:null, busy:false };
+function qRender(){
+  var box=$("qList"), c=$("qCount");
+  if(!box) return;
+  var items=Q.items;
+  if(!items){ box.innerHTML='<div class="empty">دوس «اقرا المحادثات» وأنا أفتح كل محادثة عليها رسالة، أقول عايز إيه، وأجهّز الرد من كتابك.</div>'; if(c)c.textContent=""; return; }
+  if(!items.length){ box.innerHTML='<div class="empty">مفيش محادثة مستنية رد دلوقتي.</div>'; if(c)c.textContent=""; return; }
+  if(c) c.textContent = arNum(items.length)+" في الطابور";
+  box.innerHTML="";
+  items.forEach(function(it,i){
+    var d=document.createElement("div"); d.className="row";
+    d.innerHTML='<div class="r1"><span class="nm"></span><span class="tm"></span></div><p class="tx"></p>'+
+      '<div class="draft" style="margin-top:6px;font-size:12.5px;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px"></div>'+
+      '<div class="acts"></div>';
+    d.querySelector(".nm").textContent=it.name||"عميل";
+    d.querySelector(".tm").textContent=it.intent||"";
+    d.querySelector(".tx").textContent=it.lastText||"";
+    var dr=d.querySelector(".draft"), acts=d.querySelector(".acts");
+    if(it.draft){
+      dr.textContent="هرد: "+it.draft;
+      var b=document.createElement("button"); b.className="btn sm"; b.type="button"; b.textContent="ابعت";
+      b.addEventListener("click", async function(){
+        b.disabled=true; b.textContent="بيبعت…";
+        var r=await call(B.queueSend,{name:it.name,text:it.draft},null);
+        if(r&&r.ok){ b.textContent="اتبعت ✓"; Q.items.splice(i,1); setTimeout(qRender,600); }
+        else if(r&&r.error==="pace"){ b.disabled=false; b.textContent="ابعت"; toast("السرعة محدودة — استنى "+arNum(r.waitSec||60)+" ثانية.","warn"); }
+        else if(r&&r.error==="hour-cap"){ b.disabled=false; b.textContent="ابعت"; toast("وصلت حد الساعة (٢٠ رد). هكمل بعد شوية.","warn"); }
+        else { b.disabled=false; b.textContent="ابعت"; toast("الإرسال فشل — افتح المحادثة وجرّب تاني.","bad"); }
+      });
+      acts.appendChild(b);
+    } else {
+      var MISS={prices:"السعر",hours:"المواعيد",address:"المكان/التوصيل",faq:"الرد"};
+      dr.textContent="محتاج أعرف: "+(it.missing||[]).map(function(m){return MISS[m]||"الرد";}).join(" و ");
+      dr.style.color="var(--warn)";
+    }
+    var mine=document.createElement("button"); mine.className="btn sm ghost"; mine.type="button"; mine.textContent="أنا هرد";
+    mine.addEventListener("click", function(){ try{ B.open("https://web.whatsapp.com/"); }catch(e){} });
+    acts.appendChild(mine);
+    box.appendChild(d);
+  });
+}
+async function qBuild(){
+  if(Q.busy) return;
+  Q.busy=true;
+  var b=$("qBuild"); if(b){ b.disabled=true; b.textContent="بيشتغل…"; }
+  $("qList").innerHTML='<div class="empty">بفتح المحادثات واحدة واحدة…</div>';
+  try{ await call(B.autoSet, {on:true}, null); }catch(e){}
+  var r = S.testQueue || await call(B.queueBuild, {max:8}, null);
+  Q.busy=false;
+  if(b){ b.disabled=false; b.textContent="اشتغل"; }
+  if(!r || r.ok===false){
+    var why=(r&&r.error)==="no-tab"?"مفيش واتساب مفتوح جوه أنجز.":"مقدرتش أقرا المحادثات دلوقتي.";
+    $("qList").innerHTML='<div class="empty">'+why+'</div>';
+    return;
+  }
+  Q.items = r.items||[];
+  qRender();
+}
+
+var WHY = { "unconfirmed":"بعتهاش — مش متأكد إنها وصلت", "send-failed":"الإرسال فشل", "":"سؤال مش في كتاب الردود" };
+function paintNeed(st){
+  var box=$("needList"), n=$("needCount"); if(!box) return;
+  var esc=(st&&st.esc)||[];
+  if(n) n.textContent = esc.length ? arNum(esc.length)+" محتاجين ردك" : "";
+  box.innerHTML="";
+  if(!esc.length){
+    box.innerHTML='<div class="empty">مفيش حاجة محتاجة منك دلوقتي. اللي مش في الكتاب هيقف هنا بدل ما يخترع رد.</div>';
+    return;
+  }
+  esc.slice(0,8).forEach(function(e){
+    var d=document.createElement("div"); d.className="row";
+    d.innerHTML='<div class="r1"><span class="nm"></span><span class="tm"></span></div><p class="tx"></p><span class="why"></span>'+
+      '<div class="acts"><button class="btn sm ghost" type="button" data-a="wa">افتح في واتساب</button>'+
+      '<button class="btn sm" type="button" data-a="teach">علّمه الرد</button></div>'+
+      '<div class="teach hide" style="margin-top:8px"><textarea class="fld" style="width:100%;min-height:60px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:9px" placeholder="اكتب الرد الصح هنا — هيتحفظ في الكتاب"></textarea><button class="btn sm" type="button" data-a="save" style="margin-top:6px">احفظ الرد</button></div>';
+    d.querySelector(".nm").textContent = e.name || e.phone || "عميل";
+    d.querySelector(".tm").textContent = e.at ? hhmmss(e.at) : "";
+    d.querySelector(".tx").textContent = e.text || "";
+    d.querySelector(".why").textContent = WHY[String(e.why||"")] || WHY[""];
+    d.querySelector('[data-a="wa"]').addEventListener("click", function(){
+      var ph=String(e.phone||"").replace(/[^0-9]/g,"");
+      try{ B.open(ph.length>=10 ? ("https://web.whatsapp.com/send?phone="+ph) : "https://web.whatsapp.com/"); }catch(err){}
+    });
+    d.querySelector('[data-a="teach"]').addEventListener("click", function(){ d.querySelector(".teach").classList.toggle("hide"); });
+    d.querySelector('[data-a="save"]').addEventListener("click", async function(){
+      var ta=d.querySelector("textarea"); var a=String(ta.value||"").trim();
+      if(!a){ ta.focus(); return; }
+      var book = await call(B.replyBookGet, undefined, null) || {};
+      var faq = Array.isArray(book.faq)? book.faq.slice(0,19) : [];
+      faq.push({ q: String(e.text||"").slice(0,300), a: a.slice(0,1200) });
+      var res = await call(B.replyBookSave, { sells:book.sells||"", prices:book.prices||"", hours:book.hours||"", forbidden:book.forbidden||"", tone:book.tone||"", address:book.address||"", faq:faq, delayMin:book.delayMin||2 }, null);
+      if(res && res.ok!==false){ toast("اتحفظ في الكتاب — المرة الجاية هيرد لوحده."); await call(B.replyPendingClear, { id:e.id }, null); refresh(); }
+      else toast("مقدرتش أحفظ الرد.","bad");
+    });
+    box.appendChild(d);
+  });
+}
+function paintLast(st){
+  var box=$("lastList"); if(!box) return;
+  var rows=[];
+  if(st && st.lastSend && st.lastSend.at) rows.push({ name: st.lastSend.name||"رسالة", text: st.lastSend.text||"", at: st.lastSend.at, ok: !!st.lastSend.ok, test: !!st.lastSend.test });
+  ((st&&st.chats)||[]).filter(function(c){ return c.replied; }).slice(0,6).forEach(function(c){ rows.push({ name:c.name, text:c.why||"اترد عليه", at:null, ok:true }); });
+  box.innerHTML="";
+  if(!rows.length){ box.innerHTML='<div class="empty">لسه مفيش ردود. أول رسالة ترد عليها هتظهر هنا.</div>'; return; }
+  rows.slice(0,7).forEach(function(r){
+    var d=document.createElement("div"); d.className="row";
+    d.innerHTML='<div class="r1"><span class="nm"></span><span class="tm"></span></div><p class="tx"></p>';
+    d.querySelector(".nm").textContent=r.name;
+    d.querySelector(".tm").textContent = r.at? hhmmss(r.at) : "";
+    d.querySelector(".tx").textContent=r.text;
+    box.appendChild(d);
+  });
+}
+function paintStrip(st){
+  var a=$("stripA"), b=$("stripB"), c=$("stripC");
+  if(a) a.textContent = "آخر فحص للاتصال " + (st && st.waAt ? hhmmss(st.waAt) : "—");
+  if(b) b.textContent = "رسايل النهاردة " + arNum(((st&&st.counters)||{}).in||0);
+  if(c){
+    var au=(st&&st.auto)||null;
+    if(!au){ c.textContent = (st&&st.autoOn) ? "بيشتغل لوحده" : "واقف — دوس اشتغل"; }
+    else if(au.err==="paused"){ c.textContent = "متوقف، مش بيرد"; }
+    else if(au.err){ c.textContent = "آخر دورة فشلت ("+au.err+")"; }
+    else {
+      var txt = "آخر دورة " + hhmmss(au.at) + ": شايف " + arNum(au.scanned||0) + " محادثة · بعت " + arNum((au.sent||[]).length) + " · " + arNum(au.queued||0) + " محتاجين منك";
+      if(au.cut) txt += " · لسه بكمّل";
+      c.textContent = txt;
+    }
+  }
+}
+function paintBiz(st){
+  var me=(st&&st.me)||"";
+  var b=$("biz"); if(!b) return;
+  b.innerHTML = me ? ("<b>"+me+"</b> · واتساب بيزنس") : "واتساب بيزنس";
+}
+function paintPause(st){
+  var on = !!(st && st.live) && !((st&&st.book)||{}).stopped;
+  var p=$("pause"); if(!p) return;
+  p.classList.toggle("on", on);
+  $("pauseTxt").textContent = on ? "بيرد" : "متوقف";
+}
+
+async function refresh(){
+  var st = S.testStatus || await call(B.replyStatus, undefined, null);
+  if(!st) return;
+  var wasBad = S.lastPillClass==="bad";
+  S.status = st;
+  paintPill(st); paintBiz(st); paintCards(st); paintNeed(st); paintStrip(st); paintPause(st);
+  if(Q.items) qRender();
+  var cls = pillState(st).cls;
+  if(cls==="bad" && !wasBad) toast("الاتصال اتقطع — محتاج تمسح كود جديد من الإعدادات.","bad");
+  S.lastPillClass = cls;
+  if(!S.book) S.book = st.book || null;
+}
+
+window.__refresh = refresh;
+window.__anjzTest = { status:function(o){ S.testStatus=o; }, agent:function(o){ S.testAgent=o; }, queue:function(o){ S.testQueue=o; }, qbuild:function(){ return qBuild(); }, assist:function(o){ S.testAssist=o; }, propose:function(o){ S.testPropose=o; }, showHome:function(){ finishOnb(); }, showOnb:function(){ $("onb").classList.remove("hide"); $("home").classList.add("hide"); obConnect(); }, proposeScreen:function(){ $("onb").classList.remove("hide"); $("home").classList.add("hide"); obPropose(); } };
+var loopT=null;
+function paintSkeleton(){
+  try{ paintCards(null); }catch(e){}
+  var p=$("pillTxt"); if(p && (!p.textContent || p.textContent==="بيفحص…")) p.textContent="بيفحص…";
+  try{ qRender(); }catch(e){}
+}
+function homeLoop(now){
+  if(loopT) clearInterval(loopT);
+  paintSkeleton();
+  refresh();
+  loopT=setInterval(function(){ if(!$("home").classList.contains("hide")) refresh(); }, 5000);
+}
+
+/* ==================== المحادثات (تابع كارت) ==================== */
+function openChats(kind){
+  var st=S.status||{}, chats=(st.chats||[]);
+  var titles={total:"إجمالي المحادثات",open:"محادثات مفتوحة",replied:"تم الرد",interested:"مهتم",leads:"بقى ليد"};
+  var rows=chats.filter(function(c){
+    if(kind==="open") return !c.replied;
+    if(kind==="replied") return !!c.replied;
+    if(kind==="interested") return !!c.wants;
+    if(kind==="leads") return !!c.lead;
+    return true;
+  });
+  $("chatsTitle").textContent = titles[kind]||"المحادثات";
+  var box=$("chatsBody"); box.innerHTML="";
+  if(!rows.length){ box.innerHTML='<div class="empty">مفيش محادثات في القسم ده لسه. أول رسالة توصل هتظهر هنا.</div>'; }
+  rows.slice(0,40).forEach(function(c){
+    var d=document.createElement("div"); d.className="row";
+    d.innerHTML='<div class="r1"><span class="nm"></span><span class="badge"></span></div><p class="tx"></p>';
+    d.querySelector(".nm").textContent=c.name;
+    var bd=d.querySelector(".badge");
+    bd.textContent = c.lead?"ليد":(c.replied?"اترد":(c.wants?"مهتم":"مفتوحة"));
+    bd.className = "badge " + (c.lead?"ok":(c.replied?"":"warn"));
+    d.querySelector(".tx").textContent=c.why||"";
+    d.addEventListener("click", function(){ try{ B.open("https://web.whatsapp.com/"); }catch(e){} });
+    box.appendChild(d);
+  });
+  $("chats").classList.remove("hide");
+}
+
+/* ==================== الإعدادات (كل حاجة تانية) ==================== */
+var GEAR = ["book","chat","rules","fb","log","diag","upd"];
+var GEAR_L = { book:"كتاب الردود", chat:"المحادثة اللي قدامي", rules:"القواعد", fb:"فيسبوك", log:"سجل الرسايل", diag:"التشخيص", upd:"تحديثات" };
+function openGear(tab){
+  $("gear").classList.remove("hide");
+  var t=$("gearTabs"); t.innerHTML="";
+  GEAR.forEach(function(k){
+    var b=document.createElement("button"); b.type="button"; b.textContent=GEAR_L[k];
+    if(k===tab) b.className="on";
+    b.addEventListener("click", function(){ openGear(k); });
+    t.appendChild(b);
+  });
+  gearBody(tab||"book");
+}
+async function gearBody(k){
+  var body=$("gearBody"); body.innerHTML="";
+  if(k==="book"){
+    var b = await call(B.replyBookGet, undefined, {}) || {};
+    body.innerHTML =
+      '<div class="hint">الكتاب ده اللي أنجز بيرد منه. اللي مش فيه بيتحوّل لك.</div>' +
+      '<div class="fld"><label>بتبيع إيه</label><textarea id="gbSells"></textarea></div>' +
+      '<div class="fld"><label>الأسعار</label><textarea id="gbPrices"></textarea></div>' +
+      '<div class="fld"><label>المواعيد</label><input id="gbHours" type="text"></div>' +
+      '<div class="fld"><label>التوصيل / الاستلام</label><input id="gbAddr" type="text"></div>' +
+      '<div class="fld"><label>الممنوعات</label><textarea id="gbForb"></textarea></div>' +
+      '<div class="fld"><label>أسلوب الكلام</label><input id="gbTone" type="text"></div>' +
+      '<div class="fld"><label>أسئلة وردود</label><div id="gbFaq"></div>' +
+      '<button class="btn sm ghost" id="gbAdd" type="button">+ سؤال جديد</button></div>' +
+      '<button class="btn" id="gbSave" type="button">احفظ الكتاب</button>';
+    $("gbSells").value=b.sells||""; $("gbPrices").value=b.prices||""; $("gbHours").value=b.hours||"";
+    $("gbAddr").value=b.address||""; $("gbForb").value=b.forbidden||""; $("gbTone").value=b.tone||"";
+    var faq=Array.isArray(b.faq)?b.faq.slice():[];
+    var drawFaq=function(){
+      var box=$("gbFaq"); box.innerHTML="";
+      faq.forEach(function(x,i){
+        var d=document.createElement("div"); d.className="faqrow";
+        d.innerHTML='<input type="text" placeholder="السؤال"><input type="text" placeholder="الرد"><button type="button">×</button>';
+        d.children[0].value=x.q; d.children[1].value=x.a;
+        d.children[0].addEventListener("input",function(){ faq[i].q=this.value; });
+        d.children[1].addEventListener("input",function(){ faq[i].a=this.value; });
+        d.children[2].addEventListener("click",function(){ faq.splice(i,1); drawFaq(); });
+        box.appendChild(d);
+      });
+    };
+    drawFaq();
+    $("gbAdd").addEventListener("click",function(){ faq.push({q:"",a:""}); drawFaq(); });
+    $("gbSave").addEventListener("click", async function(){
+      var res = await call(B.replyBookSave, {
+        sells:$("gbSells").value, prices:$("gbPrices").value, hours:$("gbHours").value,
+        address:$("gbAddr").value, forbidden:$("gbForb").value, tone:$("gbTone").value,
+        faq: faq.filter(function(x){ return x.q&&x.a; }), delayMin:(b.delayMin||2)
+      }, null);
+      if(res && res.ok!==false){ toast("الكتاب اتحفظ."); refresh(); } else toast("مقدرتش أحفظ.","bad");
+    });
+  }
+  if(k==="rules"){
+    var st=S.status||{}, bk=(st.book)||{};
+    body.innerHTML =
+      '<div class="hint">القواعد دي بتحمي الرقم ومنعته يرد في حاجة مش بتاعته.</div>' +
+      '<div class="kv"><span>سرعة الرد</span><span>'+(arNum(((S.book&&S.book.delayMin)||2)))+' دقيقة بين الرد والتاني (مع فرق عشوائي)</span></div>' +
+      '<div class="kv"><span>رد واحد لكل محادثة</span><span>لحد ما العميل يبعت تاني</span></div>' +
+      '<div class="kv"><span>حملات أو برودكاست</span><span>مقفول في النسخة دي</span></div>' +
+      '<div class="kv"><span>جروبات</span><span>مش بيرد عليها</span></div>' +
+      '<div class="kv"><span>أسئلة بره الكتاب</span><span>بتتحوّل لك إنت</span></div>' +
+      '<div class="hint" style="margin-top:14px">البرنامج بيرد على اللي بيكلمك، مش بيبعت حملات. لو الرقم اتحظر: وقّف الرد، افصل الجهاز من واتساب، واعمل استئناف من داخل واتساب — الليدز اللي في القايمة محفوظة عندك.</div>';
+  }
+  if(k==="fb"){
+    body.innerHTML = '<div class="hint">فيسبوك شغال زي واتساب: بتسجّل دخولك جوه أنجز، وهو بيقرا صفحتك من هنا. مفيش بيانات مطوّر ولا app id.</div>' +
+      '<div class="kv"><span>الحالة</span><span id="fbsSt">بفحص…</span></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="btn sm" id="fbsOpen" type="button">افتح فيسبوك</button>' +
+        '<button class="btn sm ghost" id="fbsInboxBtn" type="button">اقرا صندوق الصفحة</button>' +
+        '<button class="btn sm ghost" id="fbsAd" type="button">اعمل إعلان</button>' +
+      '</div>' +
+      '<div id="fbsOut" style="margin-top:14px"></div>';
+    var st = await call(B.fbsState, undefined, null);
+    var stEl=$("fbsSt");
+    if(stEl) stEl.textContent = !st ? "مش قادر أفحص" : (st.error==="no-fb" ? "فيسبوك مش مفتوح جوه أنجز" : (st.login ? ("مفتوح · " + arNum(st.rows||0) + " محادثة في القايمة") : "محتاج تسجّل دخولك في النافذة"));
+    $("fbsOpen").addEventListener("click", function(){ try{ B.open("https://www.facebook.com/messages"); toast("سجّل دخولك في النافذة، وبعدها ارجع هنا."); }catch(e){} });
+    $("fbsAd").addEventListener("click", function(){ try{ B.open("https://www.facebook.com/adsmanager/create"); toast("من هنا تعمل الإعلان — أنجز هيقرا الصفحة والردود ويساعدك في النص."); }catch(e){} });
+    $("fbsInboxBtn").addEventListener("click", async function(){
+      var out=$("fbsOut"); out.innerHTML='<div class="hint">بقرا…</div>';
+      var r = await call(B.fbsInbox, undefined, null);
+      if(!r || r.ok===false){ out.innerHTML='<div class="hint">'+(r&&r.error==="no-fb"?"افتح فيسبوك جوه أنجز الأول.":"مقدرتش أقرا الصندوق.")+'</div>'; return; }
+      var items=(r.items||[]);
+      if(!items.length){ out.innerHTML='<div class="hint">مفيش محادثات ظاهرة. لو الصفحة عليها رسايل، جرّب تفتح تبويب الرسايل وبعدها اقرا تاني.</div>'; return; }
+      out.innerHTML="";
+      items.slice(0,20).forEach(function(it){
+        var d=document.createElement("div"); d.className="row";
+        d.innerHTML='<div class="r1"><span class="nm"></span></div>';
+        d.querySelector(".nm").textContent=it.name||"(بدون اسم)";
+        d.addEventListener("click", async function(){
+          try{ B.open("https://www.facebook.com"+(it.href||"")); }catch(e){}
+          toast("فتحت المحادثة — دوس «اقرا اللي قدامي» في تاب المحادثة.");
+        });
+        out.appendChild(d);
+      });
+    });
+  }
+  if(k==="log"){
+    var st2=S.status||{}, ls=st2.lastSend;
+    body.innerHTML = '<div class="hint">آخر رد بعته أنجز.</div>' +
+      (ls ? ('<div class="kv"><span>الوقت</span><span>'+hhmmss(ls.at)+'</span></div>' +
+             '<div class="kv"><span>المحادثة</span><span>'+(ls.name||"—")+'</span></div>' +
+             '<div class="kv"><span>النتيجة</span><span>'+(ls.ok?"اتبعت":"فشل")+'</span></div>' +
+             '<pre class="diag">'+String(ls.text||"").replace(/[<>&]/g,"")+'</pre>') : '<div class="empty">لسه مفيش ردود.</div>');
+  }
+  if(k==="diag"){
+    body.innerHTML='<div class="hint">حالة الاتصال والقراءة — من غير أكواد.</div><pre class="diag" id="dgOut">بجمع…</pre>';
+    var info = await call(B.diagInfo, undefined, null);
+    var st3 = S.status||{};
+    var lines=[];
+    lines.push("الحالة: "+pillState(st3).txt);
+    lines.push("آخر قراءة ناجحة: "+(st3.waAt?hhmmss(st3.waAt):"مفيش"));
+    lines.push("الرقم المتصل: "+((st3.me)||"مش معروف"));
+    lines.push("الكتاب: "+(((st3.book||{}).enabled)?"جاهز":"ناقص — "+(((st3.book||{}).missing)||[]).length+" حقل"));
+    lines.push("الرد شغال: "+((st3.live)?"أيوة":"لأ"));
+    if(info){ try{ lines.push(""); lines.push(typeof info==="string"?info:JSON.stringify(info,null,1).slice(0,1500)); }catch(e){} }
+    var o=$("dgOut"); if(o) o.textContent=lines.join("\n");
+  }
+  if(k==="upd"){
+    body.innerHTML='<div class="hint">التحديث بينزل لوحده لما يكون فيه نسخة أحدث.</div><pre class="diag" id="upOut">بفحص…</pre><button class="btn sm" id="upNow" type="button" style="margin-top:10px">افحص دلوقتي</button>';
+    var r = await call(B.srcCheck, undefined, null);
+    var o2=$("upOut");
+    if(o2) o2.textContent = !r ? "مقدرتش أفحص." : (r.err ? ("مش قادر أوصل للسيرفر: "+r.err) : ("نسختك "+arNum(r.build)+" · السيرفر عليه "+(r.remote?arNum(r.remote):"—")+(r.remote && Number(r.remote)>Number(r.build)?" — فيه نسخة أحدث جاهزة.":" — مفيش أحدث.")));
+    if(r && r.remote && Number(r.remote)>Number(r.build)){
+      var dl=document.createElement("button"); dl.className="btn"; dl.type="button"; dl.style.marginTop="10px";
+      dl.textContent="نزّل نسخة "+arNum(r.remote);
+      dl.addEventListener("click", function(){ try{ window.open(r.url || ("https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/latest"), "_blank"); }catch(e){} });
+      body.appendChild(dl);
+    }
+    $("upNow").addEventListener("click", async function(){ this.disabled=true; this.textContent="بفحص…"; await call(B.srcCheck); gearBody("upd"); });
+  }
+  if(k==="chat"){
+    body.innerHTML = '<div class="hint">افتح المحادثة في واتساب جوه أنجز، وبعدين دوس «اقرا اللي قدامي». أنجز بيقرا آخر الرسايل ويكتب الرد من كتابك.</div>' +
+      '<button class="btn wide" id="chRead" type="button">اقرا اللي قدامي</button>' +
+      '<div id="chOut" style="margin-top:14px"></div>';
+    $("chRead").addEventListener("click", async function(){
+      var btn=this; btn.disabled=true; btn.textContent="بقرا المحادثة…";
+      var out=$("chOut"); out.innerHTML='';
+      var r = S.testAssist || await call(B.chatAssist, undefined, null);
+      btn.disabled=false; btn.textContent="اقرا اللي قدامي";
+      if(!r || r.ok===false){
+        var why = (r && r.error)==="no-tab" ? "مفيش محادثة واتساب مفتوحة جوه أنجز. افتح واتساب وافتح المحادثة الأول."
+          : ((r && r.error)==="empty-chat" ? "المحادثة دي مفيهاش رسالة من العميل لسه." : "مقدرتش أقرا المحادثة دلوقتي.");
+        out.innerHTML='<div class="obstatus bad" style="display:block"></div>';
+        out.firstChild.textContent = why;
+        return;
+      }
+      var d=document.createElement("div");
+      d.innerHTML='<div class="kv"><span>المحادثة</span><span id="chName"></span></div>' +
+        '<div class="kv"><span>العميل عايز</span><span id="chIntent"></span></div>' +
+        '<div class="fld" style="margin-top:10px"><label>آخر رسالة</label><div class="hint" id="chLast" style="margin:0"></div></div>' +
+        '<div class="fld"><label>الرد اللي هيتقال</label><textarea id="chDraft"></textarea></div>' +
+        '<div id="chAct" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
+      out.appendChild(d);
+      $("chName").textContent = r.title || "—";
+      $("chIntent").textContent = r.intent || "—";
+      $("chLast").textContent = r.lastText || "";
+      $("chDraft").value = r.draft || "";
+      var act=$("chAct");
+      if(r.draft){
+        var send=document.createElement("button"); send.className="btn sm"; send.type="button"; send.textContent="ابعت الرد ده";
+        send.addEventListener("click", async function(){
+          var txt=$("chDraft").value.trim(); if(!txt) return;
+          send.disabled=true; send.textContent="بيبعت…";
+          var sr = await call(B.chatSend, { name:r.title, text:txt }, null);
+          send.disabled=false;
+          if(sr && sr.ok){ send.textContent="اتبعت ✓"; toast("الرد اتبعت."); }
+          else { send.textContent="ابعت الرد ده"; toast("الإرسال فشل — افتح المحادثة وجرّب تاني.","bad"); }
+        });
+        act.appendChild(send);
+      } else {
+        var MISS={prices:"السعر",hours:"المواعيد",address:"المكان/التوصيل",faq:"الرد على السؤال ده"};
+        var what=(r.missing||[]).map(function(m){ return MISS[m]||"الرد"; }).join(" و ");
+        var note=document.createElement("div"); note.className="hint";
+        note.textContent="محتاج أعرف: "+what+" — اكتبه هنا وأنا أضيفه للكتاب وأرد.";
+        act.appendChild(note);
+        var inp=document.createElement("textarea"); inp.style.cssText="width:100%;min-height:64px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);padding:9px";
+        inp.placeholder="اكتب الرد الصح على السؤال ده";
+        var add=document.createElement("button"); add.className="btn sm"; add.type="button"; add.textContent="ضيفه للكتاب";
+        add.addEventListener("click", async function(){
+          var a=inp.value.trim(); if(!a){ inp.focus(); return; }
+          var book = await call(B.replyBookGet, undefined, null) || {};
+          var faq = Array.isArray(book.faq)? book.faq.slice(0,19) : [];
+          faq.push({ q:String(r.lastText||"").slice(0,300), a:a.slice(0,1200) });
+          var res = await call(B.replyBookSave, { sells:book.sells||"", prices:book.prices||"", hours:book.hours||"", forbidden:book.forbidden||"", tone:book.tone||"", address:book.address||"", faq:faq, delayMin:book.delayMin||2 }, null);
+          if(res && res.ok!==false){ toast("اتضاف للكتاب."); $("chDraft").value=a; }
+          else toast("مقدرتش أحفظ.","bad");
+        });
+        act.appendChild(inp); act.appendChild(add);
+      }
+    });
+  }
+}
+
+/* ==================== التشغيل ==================== */
+async function agentRun(){
+  var inp=$("agentIn"), btn=$("agentGo");
+  var text=String(inp.value||"").trim();
+  if(!text) { inp.focus(); return; }
+  btn.disabled=true; btn.textContent="بيشتغل…";
+  var r = S.testAgent || await call(B.agentRun, { text:text }, null);
+  btn.disabled=false; btn.textContent="نفّذ";
+  if(!r || r.ok===false){ toast("مقدرتش أنفّذ — جرّب تاني.","bad"); return; }
+  inp.value="";
+  var note = (r.planner==="model") ? "" : " (بالقواعد — الموديل مش متاح دلوقتي)";
+  toast((r.say || "خلصت.") + note, "warn");
+  if((r.steps||[]).some(function(x){ return x.tool==="read_chats"; })){ Q.items=null; qBuild(); }
+  refresh();
+}
+
+function boot(){
+  $("gearX").addEventListener("click", function(){ $("gear").classList.add("hide"); });
+  $("chatsX").addEventListener("click", function(){ $("chats").classList.add("hide"); });
+  $("gearBtn").addEventListener("click", function(){ openGear("book"); });
+  var qb=$("qBuild"); if(qb) qb.addEventListener("click", qBuild);
+  var dg=$("qDiag");
+  if(dg) dg.addEventListener("click", async function(){
+    dg.disabled=true;
+    try{
+      var r=await B.diagSave();
+      if(r && r.ok) toast("اتحفظ التشخيص: "+r.dir,"ok");
+      else toast((r&&r.error)||"مقدرتش أحفظ التشخيص.","bad");
+    }catch(e){ toast("مقدرتش أحفظ التشخيص.","bad"); }
+    dg.disabled=false;
+  });
+  var ag=$("agentGo"); if(ag) ag.addEventListener("click", agentRun);
+  var ai=$("agentIn"); if(ai) ai.addEventListener("keydown", function(e){ if(e.key==="Enter") agentRun(); });
+  $("pause").addEventListener("click", async function(){
+    var st=S.status||{}; var on = !(st.live && !((st.book||{}).stopped));
+    var r = await call(B.replyLive, { on:on }, null);
+    await call(B.replyBookStop, { stopped: !on }, null);
+    toast(on ? "أنجز بيرد دلوقتي." : "أنجز وقف الرد. مش هيبعت حاجة لحد ما تشغله.", on?"":"warn");
+    refresh();
+  });
+  var done=false;
+  try{ done = localStorage.getItem("anjz.onboarded")==="1"; }catch(e){}
+  if(done){ $("onb").classList.add("hide"); $("home").classList.remove("hide"); setQrBar(false); homeLoop(true); }
+  else { obConnect(); try{ B.setModal(true); }catch(e){} }
+  (function(){
+    var q=$("qrbar");
+    if(q && window.ResizeObserver){
+      try{ new ResizeObserver(function(){
+        if(q.classList.contains("on")){ try{ B.setLayout(topFromUi()); }catch(e){} }
+      }).observe(q); }catch(e){}
+    }
+  })();
+  try{ B.onTabsUpdated(function(d){
+    var box=$("viewErr"); if(!box) return;
+    var list=(d&&d.tabs)||[], act=(d&&d.activeTabId!=null)?d.activeTabId:null;
+    var cur=null;
+    for(var i=0;i<list.length;i++){ if(list[i] && list[i].id===act && list[i].error){ cur=list[i]; break; } }
+    if(!cur){ box.classList.add("hide"); box.innerHTML=""; return; }
+    box.classList.remove("hide");
+    box.innerHTML='<span>الصفحة مش راجعة: '+String(cur.error||"")+'</span><button class="btn sm" id="viewRetry" type="button">جرّب تاني</button>';
+    var btn=$("viewRetry");
+    if(btn) btn.addEventListener("click", function(){ try{ B.reload(); }catch(e){} });
+  }); }catch(e){}
+  async function refreshCloud(){
+    var el=$("cloudSt"); if(!el) return;
+    try{
+      var st=await B.mcpStatus();
+      if(!st){ el.textContent="كلاود: مش معروف"; el.className="cloudst"; return; }
+      if(st.claude===false && !(st.clients||[]).some(function(c){return c.installed})){ el.textContent="كلاود: مش متثبت"; el.className="cloudst"; return; }
+      if(st.linked){ el.textContent="كلاود: متصل"; el.className="cloudst on"; }
+      else { el.textContent="كلاود: مش متصل"; el.className="cloudst off"; }
+    }catch(e){ el.textContent="كلاود: مش معروف"; el.className="cloudst"; }
+  }
+  try{ refreshCloud(); setInterval(refreshCloud, 20000); }catch(e){}
+  try{
+    var cb=$("cloudBtn");
+    if(cb) cb.addEventListener("click", async function(){
+      cb.disabled=true;
+      try{
+        var st=await B.mcpStatus();
+        if(st && st.claude===false){ toast("Claude Desktop مش متثبت على الجهاز. تقدر تربط Cursor أو VS Code من نفس البوابة.","warn"); return; }
+        var r=await B.mcpConnect();
+        if(r && r.ok){ toast("اتربط مع "+((r.written||[]).join(" و ")||"العميل")+". اقفله وافتحه تاني.","ok"); refreshCloud(); }
+        else toast((r&&r.error)||"مقدرتش أربط.","bad");
+      }catch(e){ toast("مقدرتش أربط دلوقتي.","bad"); }
+      finally{ cb.disabled=false; }
+    });
+  }catch(e){}
+  try{ B.onUpdateReady(function(meta){ toast("فيه نسخة جديدة ("+arNum((meta&&meta.version)||0)+") — هتتطبق لما تقفل التطبيق وتفتحه."); }); }catch(e){}
+  try{ B.onScanProgress(function(d){ if(d && d.stage) { /* الشريط بيتحدّث من refresh */ } }); }catch(e){}
+}
+document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+
+</body>
+</html>
