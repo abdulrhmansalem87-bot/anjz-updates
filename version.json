@@ -1,9 +1,41 @@
 {
- "version": 163,
- "rev": 1,
- "dir": "",
- "note": "ANJZ 163",
- "md5_main": "73e6c49878c212adcdcac6bd55361652",
- "md5_preload": "a0f147941d4961c3d8f08652d72f4f75",
- "md5_index": "39ed85489990acf5f4a94225fa87a5db"
+  "version": 167,
+  "rev": 0,
+  "installer": {
+    "name": "ANJZ-167-Setup.exe",
+    "size": 109441662,
+    "md5": "ddded33f7f1b77a30e109ca16102a71c",
+    "parts": [
+      {
+        "name": "ANJZ-167.zip0",
+        "size": 25165824,
+        "md5": "b34b31e4f68e3ebe3478af0669a7c180",
+        "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.6.7/ANJZ-167.zip0"
+      },
+      {
+        "name": "ANJZ-167.2.zip1",
+        "size": 25165824,
+        "md5": "c117fc12be0eea450a3d685d413bfd8c",
+        "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.6.7/ANJZ-167.2.zip1"
+      },
+      {
+        "name": "ANJZ-167.zip2",
+        "size": 25165824,
+        "md5": "13468611262bba035a82a64f98ebe888",
+        "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.6.7/ANJZ-167.zip2"
+      },
+      {
+        "name": "ANJZ-167.3.zip3",
+        "size": 25165824,
+        "md5": "1416b804c8d0a19257f6383fbfb29031",
+        "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.6.7/ANJZ-167.3.zip3"
+      },
+      {
+        "name": "ANJZ-167.4.zip4",
+        "size": 8778280,
+        "md5": "31446404f1ad31bec4e1756188934588",
+        "url": "https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.6.7/ANJZ-167.4.zip4"
+      }
+    ]
+  }
 }
