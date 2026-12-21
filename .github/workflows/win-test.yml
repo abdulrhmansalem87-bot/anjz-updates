@@ -1,0 +1,30 @@
+name: win-join-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/win-test.yml"]
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: windows-latest
+    steps:
+      - name: join and verify on real Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $b='https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download'; $d="$env:TEMP\anjz172"; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path $d | Out-Null
+          $p=@('v1.9.0/ANJZ-172.zip0','v1.9.0-p1/ANJZ-172.zip1','v1.9.0-p2/ANJZ-172.zip2','v1.9.0-p3/ANJZ-172.zip3','v1.9.0-p4/ANJZ-172.zip4')
+          $fs=[IO.File]::Create("$d\ANJZ-172-Setup.exe")
+          foreach($x in $p){ $f=$x.Substring($x.LastIndexOf('/')+1); curl.exe -fL --retry 3 -sS -o "$d\$f" "$b/$x"; if(-not (Test-Path "$d\$f")){ Write-Host "FAILED $f"; $fs.Close(); exit 1 }; Write-Host "got $f"; $by=[IO.File]::ReadAllBytes("$d\$f"); $fs.Write($by,0,$by.Length) }
+          $fs.Close()
+          $h=(Get-FileHash "$d\ANJZ-172-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          Write-Host "size: $((Get-Item "$d\ANJZ-172-Setup.exe").Length)"
+          if($h -eq '076e4379d3509d010357d960894aec04fcd6f84fc3c9980a6947f6da885ff596'){ Write-Host "OK $d\ANJZ-172-Setup.exe" } else { Write-Host "HASH MISMATCH: $h"; exit 1 }
+      - name: upload single asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v1.9.0 "$env:TEMP\anjz172\ANJZ-172-Setup.exe" --repo abdulrhmansalem87-bot/anjz-updates --clobber
