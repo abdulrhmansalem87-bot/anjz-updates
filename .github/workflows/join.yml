@@ -5,11 +5,11 @@ on:
       tag:
         description: "release tag that holds the parts"
         required: true
-        default: "v1.9.7"
+        default: "v1.9.8"
       exe:
         description: "final exe name"
         required: true
-        default: "ANJZ-178-Setup.exe"
+        default: "ANJZ-179-Setup.exe"
 permissions:
   contents: write
 jobs:
@@ -20,13 +20,13 @@ jobs:
         run: |
           set -e
           base=https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/${{ inputs.tag }}
-          for i in 0 1 2 3 4; do curl -fSL -o "p$i" "$base/ANJZ-178-$i.2.zip"; done
+          for i in 0 1 2 3 4; do curl -fSL -o "p$i" "$base/ANJZ-179-$i.2.zip"; done
           ls -l p0 p1 p2 p3 p4
       - name: join and verify
         run: |
           set -e
           cat p0 p1 p2 p3 p4 > "${{ inputs.exe }}"
-          echo "b58264547c3e33b56bd8bdde4f1ff9bfb25c722ec21a79873b15798ecc1bf93f  ${{ inputs.exe }}" | sha256sum -c -
+          echo "b65e934a61791b83b9a0eb528227d822d1b94434f4d65e70b2543cde2b9f8f5c  ${{ inputs.exe }}" | sha256sum -c -
           stat -c%s "${{ inputs.exe }}"
       - name: upload single asset
         env:
